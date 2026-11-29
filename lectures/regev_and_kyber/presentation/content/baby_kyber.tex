@@ -1,0 +1,230 @@
+\begin{frame}{Baby-Kyber: Parameter}
+    Gleicher Aufbau wie Kyber, nur klein genug zum Nachrechnen
+    \begin{center}
+        \begin{tabular}{llcc}
+            \toprule
+            & & \textbf{Baby-Kyber} & \textbf{Kyber} \\
+            \midrule
+            $q$ & Modulus & $17$ & $3329$ \\
+            $n$ & Koeffizienten pro Polynom & $4$ & $256$ \\
+            $k$ & Polynome pro Vektor & $2$ & $2$, $3$, $4$ \\
+            & ``kleine'' Koeffizienten & $\{-1, 0, 1\}$ & durch $\eta_1$, $\eta_2$ \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    Alle Rechnungen in $R_{17} = \mathbb{Z}_{17}[x]/(x^4 + 1)$
+    \note{
+        Baby-Kyber ist kein Standard, sondern eine Lehrversion (hier nach dem Blog von RedRocket).\newline
+        \newline
+        Bei Kyber kommt zusätzlich die Kompression dazu, die lassen wir vorerst weg.
+    }
+\end{frame}
+
+\begin{frame}{Key Generation}
+    \begin{enumerate}
+        \item $\mathbf{A} \in R_q^{k \times k}$ zufällig wählen
+        \item $\mathbf{s}, \mathbf{e} \in R_q^{k}$ mit \textbf{kleinen} Koeffizienten wählen
+        \item $\mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e}$
+    \end{enumerate}
+    \vspace{1em}
+    \begin{block}{Schlüssel}
+        \textbf{Private Key:} $\mathbf{s}$ \qquad \textbf{Public Key:} $(\mathbf{A}, \mathbf{b})$
+    \end{block}
+    \note{
+        Sieht genau aus wie bei LWE.\newline
+        \newline
+        Zwei Unterschiede zu Regev: $\mathbf{A}$ ist quadratisch, und auch das Secret ist klein. Warum, sehen wir beim Entschlüsseln.\newline
+        \newline
+        In der Kyber-Spezifikation heisst $\mathbf{b}$ meistens $\mathbf{t}$.
+    }
+\end{frame}
+
+\begin{frame}{Beispiel: Key Generation}
+    \[
+        \mathbf{s} = \begin{pmatrix} -x^3 - x^2 + x \\ -x^3 - x \end{pmatrix}
+        \qquad
+        \mathbf{e} = \begin{pmatrix} x^2 \\ x^2 - x \end{pmatrix}
+    \]
+    \[
+        \mathbf{A} = \begin{pmatrix}
+            6x^3 + 16x^2 + 16x + 11 & 9x^3 + 4x^2 + 6x + 3 \\
+            5x^3 + 3x^2 + 10x + 1 & 6x^3 + x^2 + 9x + 15
+        \end{pmatrix}
+    \]
+    \[
+        \mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e}
+        = \begin{pmatrix} 16x^3 + 15x^2 + 7 \\ 10x^3 + 12x^2 + 11x + 6 \end{pmatrix}
+    \]
+    \note{
+        $\mathbf{s}$ und $\mathbf{e}$: nur $-1$, $0$, $1$. $\mathbf{A}$ und $\mathbf{b}$ sehen zufällig aus.\newline
+        \newline
+        Eine einzelne Multiplikation sehen wir auf der nächsten Folie.
+    }
+\end{frame}
+
+\begin{frame}{Nachgerechnet: eine Polynommultiplikation}
+    $A_{11} \cdot s_1$ ausmultiplizieren:
+    \begin{align*}
+        &(6x^3 + 16x^2 + 16x + 11)(-x^3 - x^2 + x) \\
+        &\quad = -6x^6 - 22x^5 - 26x^4 - 11x^3 + 5x^2 + 11x
+    \end{align*}
+    Mit $x^4 = -1$, $x^5 = -x$, $x^6 = -x^2$:
+    \[
+        = -11x^3 + 11x^2 + 33x + 26
+    \]
+    Koeffizienten modulo $17$:
+    \[
+        = 6x^3 + 11x^2 + 16x + 9
+    \]
+    \note{
+        Nur diese eine Rechnung vorführen, alle anderen funktionieren gleich.\newline
+        \newline
+        $6x^2 + 5x^2 = 11x^2$, $22x + 11x = 33x$, Konstante $26$.\newline
+        $-11 = 6$, $33 = 16$, $26 = 9 \pmod{17}$.\newline
+        \newline
+        Für $b_1$ kommt noch $A_{12} \cdot s_2 + e_1$ dazu.
+    }
+\end{frame}
+
+\begin{frame}{Die Nachricht als Polynom}
+    \begin{itemize}
+        \item Jedes Bit wird ein Koeffizient: $n$ Bit pro Chiffretext
+        \item Beispiel: $11 = 1011_2$
+        \[
+            \mu = 1x^3 + 0x^2 + 1x + 1 = x^3 + x + 1
+        \]
+        \item Skalieren mit $\lceil q/2 \rfloor = 9$
+        \[
+            9\mu = 9x^3 + 9x + 9
+        \]
+    \end{itemize}
+    \note{
+        $0$ und $9$ liegen im Ring $\mathbb{Z}_{17}$ maximal weit auseinander. So überlebt die Nachricht den Fehler.\newline
+        \newline
+        $\lceil \cdot \rfloor$ bedeutet runden (bei $.5$ aufwärts). Bei Regev hatten wir abgerundet ($8$), beides funktioniert.\newline
+        \newline
+        Bei Kyber: 256 Bit, genau ein symmetrischer Schlüssel.
+    }
+\end{frame}
+
+\begin{frame}{Encrypt}
+    \begin{enumerate}
+        \item Neu und zufällig, mit kleinen Koeffizienten: $\mathbf{r}, \mathbf{e}_1 \in R_q^{k}$, $e_2 \in R_q$
+        \item $\mathbf{u} = \mathbf{A}^T \mathbf{r} + \mathbf{e}_1$
+        \item $v = \mathbf{b}^T \mathbf{r} + e_2 + \lceil q/2 \rfloor \mu$
+    \end{enumerate}
+    \vspace{1em}
+    \begin{block}{Chiffretext}
+        $(\mathbf{u}, v)$
+    \end{block}
+    \note{
+        $\mathbf{r}$ übernimmt die Rolle der zufälligen Gleichungsauswahl bei Regev. Dort war $\mathbf{r} \in \{0,1\}^n$.\newline
+        \newline
+        Neu: $\mathbf{e}_1$ und $e_2$. Weil $\mathbf{A}$ quadratisch ist, könnte man sonst $\mathbf{u} = \mathbf{A}^T\mathbf{r}$ mit Gauss nach $\mathbf{r}$ auflösen und die Nachricht lesen.\newline
+        \newline
+        Mit den Fehlern ist $(\mathbf{u}, v)$ selbst wieder eine LWE-Instanz.
+    }
+\end{frame}
+
+\begin{frame}{Beispiel: Encrypt}
+    \[
+        \mathbf{r} = \begin{pmatrix} -x^3 + x^2 \\ x^3 + x^2 - 1 \end{pmatrix}
+        \quad
+        \mathbf{e}_1 = \begin{pmatrix} x^2 + x \\ x^2 \end{pmatrix}
+        \quad
+        e_2 = -x^3 - x^2
+    \]
+    \[
+        \mathbf{u} = \mathbf{A}^T \mathbf{r} + \mathbf{e}_1
+        = \begin{pmatrix} 11x^3 + 11x^2 + 10x + 3 \\ 4x^3 + 4x^2 + 13x + 11 \end{pmatrix}
+    \]
+    \begin{align*}
+        v &= \mathbf{b}^T \mathbf{r} + e_2 + 9\mu \\
+          &= (7x^2 + 7) + (-x^3 - x^2) + (9x^3 + 9x + 9) \\
+          &= 8x^3 + 6x^2 + 9x + 16
+    \end{align*}
+    \note{
+        Beachte $\mathbf{A}^T$: Für $u_1$ wird die erste \emph{Spalte} von $\mathbf{A}$ verwendet.\newline
+        \newline
+        Der Angreifer sieht $(\mathbf{A}, \mathbf{b}, \mathbf{u}, v)$. Die Nachricht ist in $v$ unter $\mathbf{b}^T\mathbf{r} + e_2$ versteckt.
+    }
+\end{frame}
+
+\begin{frame}{Decrypt}
+    $w = v - \mathbf{s}^T \mathbf{u}$, dann jeden Koeffizienten runden: näher bei $0$ oder bei $\lceil q/2 \rfloor$?
+    \begin{columns}[c]
+        \begin{column}{0.48\textwidth}
+            \centering
+            \decodering[0.8]{8,14,6}
+        \end{column}
+        \begin{column}{0.52\textwidth}
+            \centering
+            $w = 8x^3 + 14x^2 + 8x + 6$
+
+            \vspace{1em}
+            \begin{tabular}{lcccc}
+                \toprule
+                & $x^3$ & $x^2$ & $x$ & $1$ \\
+                \midrule
+                $w$ & $8$ & $14$ & $8$ & $6$ \\
+                Bit & $1$ & $0$ & $1$ & $1$ \\
+                \bottomrule
+            \end{tabular}
+
+            \vspace{1.5em}
+            $1011_2 = 11$ \; \textcolor{green!50!black}{\faCheck}
+        \end{column}
+    \end{columns}
+    \note{
+        Dasselbe Prinzip wie bei Regev, nur für $n$ Koeffizienten gleichzeitig.\newline
+        \newline
+        $\mathbf{s}^T\mathbf{u} = 9x^2 + x + 10$.\newline
+        \newline
+        $8$: Abstand 1 zu $9$. $14$: Abstand 3 zu $0$ (über $17$), 5 zu $9$. $6$: Abstand 3 zu $9$, 6 zu $0$.\newline
+        \newline
+        $8$ kommt zweimal vor, deshalb nur drei Kreise.
+    }
+\end{frame}
+
+\begin{frame}{Warum funktioniert das?}
+    \begin{align*}
+        w &= v - \mathbf{s}^T \mathbf{u} \\
+          &= (\mathbf{A}\mathbf{s} + \mathbf{e})^T \mathbf{r} + e_2 + 9\mu - \mathbf{s}^T (\mathbf{A}^T \mathbf{r} + \mathbf{e}_1) \\
+          &= \textcolor{gray}{\mathbf{s}^T \mathbf{A}^T \mathbf{r}} + \mathbf{e}^T \mathbf{r} + e_2 + 9\mu - \textcolor{gray}{\mathbf{s}^T \mathbf{A}^T \mathbf{r}} - \mathbf{s}^T \mathbf{e}_1 \\
+          &= 9\mu + \underbrace{\mathbf{e}^T \mathbf{r} + e_2 - \mathbf{s}^T \mathbf{e}_1}_{\text{Gesamtfehler $E$: klein}}
+    \end{align*}
+    \begin{itemize}
+        \item $\mathbf{s}$, $\mathbf{e}$, $\mathbf{r}$, $\mathbf{e}_1$, $e_2$ müssen \textbf{alle} klein sein
+        \item Garantiert korrekt, wenn alle $|E_i| \le 3$ (bei $q = 17$ nicht immer erfüllt)
+        \item Kyber: Fehlerwahrscheinlichkeit $2^{-139}$ bis $2^{-174}$
+    \end{itemize}
+    \note{
+        $(\mathbf{A}\mathbf{s})^T = \mathbf{s}^T\mathbf{A}^T$. Die grossen Terme heben sich weg. Ohne $\mathbf{s}$ bleibt der grosse Term stehen und $w$ sieht zufällig aus.\newline
+        \newline
+        Im Beispiel: $E = -x^3 - 3x^2 - x - 3$, die Grenze wird genau erreicht. Das Beispiel ist also eines, das funktioniert.\newline
+        \newline
+        $q = 17$ dient nur der Lesbarkeit.
+    }
+\end{frame}
+
+\begin{frame}{Regev vs. (Baby-)Kyber}
+    \centering
+    \begin{tabular}{lll}
+        \toprule
+        & \textbf{Regev} & \textbf{(Baby-)Kyber} \\
+        \midrule
+        Problem & LWE & Module-LWE \\
+        $\mathbf{A}$ & viele Gleichungen ($n \gg m$) & $k \times k$ Polynome \\
+        $\mathbf{s}$ & gleichverteilt & klein \\
+        $\mathbf{r}$ & Auswahl aus $\{0,1\}^n$ & kleine Polynome \\
+        $\mathbf{u}$ & $\mathbf{A}^T \mathbf{r}$ & $\mathbf{A}^T \mathbf{r} + \mathbf{e}_1$ \\
+        $v$ & $\mathbf{b}^T \mathbf{r} + \lfloor q/2 \rfloor \mu$ & $\mathbf{b}^T \mathbf{r} + e_2 + \lceil q/2 \rfloor \mu$ \\
+        Bit pro Chiffretext & $1$ & $n$ \\
+        \bottomrule
+    \end{tabular}
+    \note{
+        Die Auswahl und Summe von Gleichungen bei Regev ist genau $\mathbf{A}^T\mathbf{r}$ mit $\mathbf{r} \in \{0,1\}^n$.\newline
+        \newline
+        Kyber ist also dieselbe Idee mit Polynomen, kleinem Secret und zusätzlichen Fehlern.
+    }
+\end{frame}

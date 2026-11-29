@@ -1,0 +1,138 @@
+\begin{frame}{Von Baby-Kyber zu Kyber}
+    Gleicher Aufbau, aber $n = 256$, $q = 3329$, \textbf{Kompression} und als \textbf{KEM}
+    \begin{center}
+        \begin{tabular}{lcccccc}
+            \toprule
+            Variante & $k$ & $\eta_1$ / $\eta_2$ & $d_u$ / $d_v$ & Fehlerrate & Sicherheit wie \\
+            \midrule
+            Kyber512 & $2$ & $3$ / $2$ & $10$ / $4$ & $2^{-139}$ & AES-128 \\
+            Kyber768 & $3$ & $2$ / $2$ & $10$ / $4$ & $2^{-164}$ & AES-192 \\
+            Kyber1024 & $4$ & $2$ / $2$ & $11$ / $5$ & $2^{-174}$ & AES-256 \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    \begin{itemize}
+        \item \textbf{2017:} Einreichung beim NIST-Wettbewerb
+        \item \textbf{2022:} zur Standardisierung ausgewählt
+        \item \textbf{2024:} Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM)
+    \end{itemize}
+    \note{
+        256 Koeffizienten bedeuten 256 Bit pro Chiffretext, genug für einen symmetrischen Schlüssel.\newline
+        \newline
+        $\eta$ legt fest, wie gross die kleinen Koeffizienten sein können. $d_u$, $d_v$: mit wie vielen Bit $(\mathbf{u}, v)$ gespeichert werden.\newline
+        \newline
+        Die Sicherheitsstufe wird vor allem über $k$ eingestellt. Fast derselbe Code für alle Varianten.
+    }
+\end{frame}
+
+\begin{frame}{Grössen (in Byte)}
+    \centering
+    \begin{tabular}{lrrr}
+        \toprule
+        Verfahren & Public Key & Private Key & Chiffretext \\
+        \midrule
+        Kyber512 & $800$ & $1632$ & $768$ \\
+        Kyber768 & $1184$ & $2400$ & $1088$ \\
+        Kyber1024 & $1568$ & $3168$ & $1568$ \\
+        \midrule
+        RSA3072 & $384$ & $384$ & $384$ \\
+        \bottomrule
+    \end{tabular}
+
+    \vspace{1.5em}
+    Grösser als RSA, aber gut praxistauglich
+    \note{
+        RSA3072 entspricht der Sicherheit von AES-128, ist aber nicht quanten-resistent.\newline
+        \newline
+        Andere Post-Quanten-Verfahren haben teilweise Schlüssel von Hunderten Kilobyte oder Megabytes (Classic McEliece).
+    }
+\end{frame}
+
+\begin{frame}{Von der Verschlüsselung zum KEM}
+    \textbf{Key Encapsulation Mechanism:} gemeinsames Geheimnis $K$ erzeugen
+    \begin{center}
+        \begin{tikzpicture}[>=stealth, font=\normalsize]
+            \node[draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm] (alice) at (0,0) {Alice};
+            \node[draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm] (bob) at (9,0) {Bob};
+            \draw[gray, dashed] (alice.south) -- (0,-3.6);
+            \draw[gray, dashed] (bob.south) -- (9,-3.6);
+            \node[right] at (0.1,-0.8) {\small KeyGen() $\rightarrow (pk, sk)$};
+            \draw[->, thick] (0,-1.4) -- node[above] {$pk$} (9,-1.4);
+            \node[left] at (8.9,-2.0) {\small Encaps($pk$) $\rightarrow (K, c)$};
+            \draw[->, thick] (9,-2.6) -- node[above] {$c$} (0,-2.6);
+            \node[right] at (0.1,-3.2) {\small Decaps($sk$, $c$) $\rightarrow K$};
+        \end{tikzpicture}
+    \end{center}
+    Danach: symmetrische Verschlüsselung mit $K$
+    \note{
+        Man verschlüsselt keine eigene Nachricht. Das Verfahren erzeugt ein zufälliges Geheimnis für beide Seiten.\newline
+        \newline
+        Achtung: Hier sendet Bob an Alice, wie im LWE Tool (Alice hat den Private Key).
+    }
+\end{frame}
+
+\begin{frame}{Sicherheitsbegriffe}
+    \textbf{IND:} Welche von zwei selbst gewählten Nachrichten wurde verschlüsselt?\\
+    Sicher = nicht wesentlich besser als raten
+    \begin{center}
+        \begin{tabular}{lccc}
+            \toprule
+            & & \multicolumn{2}{c}{\textbf{Entschlüsseln lassen}} \\
+            \cmidrule(l){3-4}
+            \textbf{Begriff} & \textbf{Verschlüsseln} & vor der Aufgabe & nach der Aufgabe \\
+            \midrule
+            IND-CPA & ja & nein & nein \\
+            IND-CCA1 & ja & ja & nein \\
+            IND-CCA2 & ja & ja & ja* \\
+            \bottomrule
+        \end{tabular}
+
+        \small * alles ausser dem Chiffretext der Aufgabe
+    \end{center}
+    \textbf{CPA:} Chosen-Plaintext Attack \quad \textbf{CCA:} Chosen-Ciphertext Attack
+    \note{
+        IND steht für Indistinguishability, also Ununterscheidbarkeit. Die Aufgabe ist der Chiffretext, den der Angreifer zuordnen muss.\newline
+        \newline
+        Von oben nach unten darf der Angreifer mehr, die Sicherheit ist also stärker.\newline
+        \newline
+        Regev ist nicht IND-CCA2 sicher: $v$ leicht verändern, entschlüsseln lassen, man erhält dasselbe Bit.
+    }
+\end{frame}
+
+\begin{frame}{Schutz vor manipulierten Chiffretexten}
+    \begin{itemize}
+        \item Das bisherige Verfahren ist nur \textbf{IND-CPA} sicher: manipulierte Chiffretexte können Infos über $\mathbf{s}$ verraten
+        \item \textbf{Fujisaki-Okamoto-Transformation} $\rightarrow$ \textbf{IND-CCA2}
+    \end{itemize}
+    \begin{block}{Idee (vereinfacht)}
+        \begin{enumerate}
+            \item Der Zufall ($\mathbf{r}, \mathbf{e}_1, e_2$) wird per Hash aus der Nachricht abgeleitet
+            \item Der Empfänger entschlüsselt und \textbf{verschlüsselt erneut}
+            \item Gleicher Chiffretext $\rightarrow$ $K$, sonst ein pseudozufälliger Wert
+        \end{enumerate}
+    \end{block}
+    \note{
+        Risiko ohne Schutz: Angreifer erzeugen gezielt Chiffretexte, die zu Entschlüsselungsfehlern führen, und lernen so etwas über $\mathbf{s}$.\newline
+        \newline
+        Weil der Zufall aus der Nachricht folgt, gibt es zu jeder Nachricht genau einen gültigen Chiffretext.\newline
+        \newline
+        Der pseudozufällige Wert (implicit rejection) hängt von $c$ und einem geheimen Wert im Private Key ab. Der Angreifer erfährt nicht, dass abgelehnt wurde.
+    }
+\end{frame}
+
+\begin{frame}{Sicherheit}
+    \begin{itemize}
+        \item Public Key $\rightarrow$ Secret: \textbf{Module-LWE} Instanz
+        \item Chiffretext: ebenfalls Module-LWE, wirkt zufällig
+        \item Beste bekannte Angriffe: Gitterreduktion ($\approx$ SVP in hoher Dimension)
+        \item Offene Frage: Hilft die zusätzliche Struktur einem Angreifer?
+        \item Entschlüsselungsfehler dürfen nichts über $\mathbf{s}$ verraten
+    \end{itemize}
+    \note{
+        Verbindung zum ersten Vortrag: LWE lässt sich als SVP formulieren.\newline
+        \newline
+        Bisher ist kein Angriff bekannt, der die Struktur so ausnutzt, dass die empfohlenen Parameter gefährdet wären.\newline
+        \newline
+        Bewiesen ist die Schwierigkeit nicht, es ist eine Annahme (wie bei RSA auch).
+    }
+\end{frame}

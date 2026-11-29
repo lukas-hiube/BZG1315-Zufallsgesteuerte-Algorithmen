@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verfahren von Regev</title>
+<style>
+:root{--bg:#fafaf9;--fg:#1c1917;--mut:#78716c;--card:#ffffff;--line:#e7e5e4;--acc:#7c3aed;--pub:#2563eb;--sec:#dc2626;--b0:#0891b2;--b1:#d97706;--r:#db2777;--ok:#16a34a;--pt:#334155;--sel:rgba(124,58,237,.10);--basis:#ea580c}
+@media (prefers-color-scheme:dark){:root{--bg:#161412;--fg:#f5f5f4;--mut:#a8a29e;--card:#1f1c1a;--line:#3a3532;--acc:#a78bfa;--pub:#60a5fa;--sec:#f87171;--b0:#22d3ee;--b1:#fbbf24;--r:#f472b6;--ok:#4ade80;--pt:#cbd5e1;--sel:rgba(167,139,250,.16);--basis:#fb923c}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+.page{max-width:760px;margin:0 auto;padding:12px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+h1{font-size:22px;line-height:1.25;margin:0 0 4px;text-wrap:balance}
+h2{font-size:18px;margin:0 0 4px}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:12px 0 6px}
+.sub{color:var(--mut);margin:0 0 8px;font-size:13.5px}
+.pub{color:var(--pub)}.sec{color:var(--sec)}.mu{color:var(--ok)}.c0{color:var(--b0)}.c1{color:var(--b1)}.cr{color:var(--r)}.mut{color:var(--mut)}
+.math{font-family:ui-monospace,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace;font-size:14px}
+.floor{white-space:nowrap}
+.floor::before,.floor::after{content:'';display:inline-block;width:.25em;height:.95em;vertical-align:-.15em;border-bottom:.09em solid;margin:0 .1em}
+.floor::before{border-left:.09em solid}.floor::after{border-right:.09em solid}
+.formula{position:relative;width:fit-content;max-width:100%;font:600 34px/1.2 ui-serif,Georgia,serif;margin:6px 0}
+.term{padding:0 3px;border-bottom:2px dotted currentColor;border-radius:3px;cursor:help}
+.term:hover,.term:focus{background:var(--sel)}
+/* anchored to the formula, not to the term, so a tooltip never leaves its column */
+.bubble{position:absolute;left:0;bottom:calc(100% + 6px);width:max-content;max-width:min(400px,90vw);display:none;pointer-events:none;z-index:1;background:var(--card);color:var(--fg);border:1px solid var(--acc);border-radius:8px;padding:6px 12px;font:400 15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.term:hover .bubble,.term:focus .bubble{display:block} /* display, so hidden tooltips never make a box scroll */
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+label.f{display:flex;gap:8px;align-items:center}
+input,select,button{font:inherit;color:var(--fg)}
+input[type=number],select{padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+input[type=number]{width:64px;text-align:right;appearance:textfield;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number].sec{color:var(--sec)}input[type=number].pub{color:var(--pub)}
+button{padding:6px 12px;border:1px solid var(--line);background:var(--bg);border-radius:6px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;min-width:44px}
+.seg button.on{background:var(--acc);color:#fff}
+svg.ring{display:block;width:100%;height:auto;max-width:400px;margin:0 auto}
+.latrow{margin-top:8px}
+.forms{display:flex;gap:16px;align-items:center}
+.vecs{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;gap:16px;align-items:center;align-content:start;min-width:0;max-height:100%;overflow:auto}
+/* narrower inputs for large keys, so the error button stays beside e */
+.vecs.many{gap:10px}
+.vecs.many .vgrid input[type=number]{width:38px}
+/* many unknowns: even narrower, so that A, s and e stay visible side by side */
+.vecs.wide{gap:8px}
+.vecs.wide .vec{gap:4px}
+.vecs.wide .vgrid input[type=number]{width:30px;padding:0 3px;font-size:min(12px,calc(var(--rowh,26px) * .8))}
+.tall{max-height:300px;overflow:auto}
+.page.many .box p,.page.fit .box p{white-space:normal}
+.vec{display:flex;gap:8px;align-items:center}
+.vgrid input[type=number]{width:46px;height:var(--rowh,26px);padding:0 5px;border-radius:4px;font-size:min(14px,calc(var(--rowh,26px) * .8));line-height:1}
+.vgrid.over{border-color:var(--sec)}
+/* state of the error vector: check mark, cross or warning; opens the explanation */
+.errbtn{flex:none;width:32px;height:32px;padding:0;border-radius:50%;border:2px solid currentColor;color:var(--ok);font-size:16px;font-weight:700;line-height:1}
+.errbtn.high{color:var(--sec)}.errbtn.low{color:var(--b1)}
+.errbtn:hover:not(:disabled){border-color:currentColor;background:var(--sel)}
+.vgrid{display:grid;gap:3px;padding:2px 6px;border:2px solid var(--mut);border-top:0;border-bottom:0;border-radius:8px}
+.mat{display:inline-grid;gap:0 12px;padding:2px 8px;border:2px solid var(--mut);border-top:0;border-bottom:0;border-radius:8px;vertical-align:middle;text-align:right}
+.eqline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.scroll{overflow-x:auto}
+table.eq{border-collapse:collapse;width:100%}
+table.eq td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.eq td:first-child{color:var(--mut);width:1%}
+table.eq tr.pick{cursor:pointer}
+table.eq tr.on{background:var(--sel)}
+/* the public key as a system of equations */
+.pubsys{display:block;margin-top:4px}
+#tipPub{max-width:520px}
+#tipPub .math{font-size:13px}
+.pubsys>span{display:block}
+.modline{display:block;color:var(--mut)}
+#bobEq p{margin:4px 8px 0}
+/* tooltips with the keys on the headings */
+.keyhead{position:relative}
+.keyhead .term{padding:0}
+.keyhead .bubble{top:calc(100% + 6px);bottom:auto}
+.box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px;overflow-x:auto}
+.box p{margin:3px 0;white-space:nowrap}
+.box p.wrap{white-space:normal}
+.cipher{border:2px solid var(--acc)}
+.result{font-size:17px;font-weight:600}
+.good{color:var(--ok)}.badc{color:var(--sec)}
+.warn{border-left:3px solid var(--sec);padding-left:10px;margin-top:8px;font-size:14px}
+.lat{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px}
+.stage{position:relative;min-height:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#cv:active{cursor:grabbing}
+#msg{position:absolute;left:12px;bottom:8px;color:var(--mut);font-size:12px;pointer-events:none}
+#tip,#eveTip{position:absolute;display:none;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font:12.5px ui-monospace,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace;white-space:nowrap}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+table.cand{border-collapse:collapse;width:100%;font-size:13px}
+table.cand th,table.cand td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left}
+table.cand th{font-weight:600;color:var(--mut)}
+table.cand tr.hit{background:var(--sel)}
+.facts{margin:4px 0 10px;padding-left:20px}
+.legend{list-style:none;margin:0;padding:0;font-size:14px}
+.basis{font-size:14px;margin-bottom:8px}
+.latfacts{margin:0;padding-left:18px;font-size:14px}
+.latfacts li{margin:2px 0}
+/* left column: stacked, its two boxes are normal grid items */
+.leftcol{display:contents}
+.headrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:6px 0}
+.headrow h3{margin:0}
+/* the two small buttons line up at the right edge of their boxes */
+.headrow{justify-content:space-between}
+.headrow button{min-width:150px;padding:2px 10px;font-size:13px}
+.params{display:grid;grid-template-columns:auto auto 1fr;justify-content:start;align-items:center;gap:6px 10px}
+.params .term{position:relative;padding:0}
+.params .bubble{max-width:240px} /* above the word: below, the last row would leave the box */
+button.primary:disabled{background:var(--mut);border-color:var(--mut);opacity:.5}
+.latwrap{position:relative;display:inline-block;border-radius:6px}
+.latwrap.off{cursor:not-allowed}
+.latwrap button:disabled{pointer-events:none}
+.latwrap.off:hover .bubble,.latwrap.off:focus .bubble{display:block}
+#eveDlg{width:94vw;height:94vh;max-width:none;max-height:none}
+#eveDlg[open]{display:flex;flex-direction:column}
+#eveDlg .controls{margin-bottom:10px}
+#eveDlg .controls button{min-width:120px}
+.attack{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr);gap:20px}
+.attack[hidden]{display:none}
+.gridcol{position:relative;display:flex;flex-direction:column;min-height:0}
+.gridcol progress{width:100%;accent-color:var(--acc);flex:none}
+.gridcol canvas{display:block;flex:1;width:100%;min-height:100px;margin-top:6px}
+#eveTip{white-space:pre;z-index:1}
+.infocol{overflow:auto;min-height:0}
+.infocol .now{min-height:7.6em;margin-top:8px}
+.infocol .now p{margin:1px 0}
+.infocol .result{margin:8px 0;min-height:1.5em;font-weight:600}
+@media (max-width:900px){.attack{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow:auto}.infocol{overflow:visible}.gridcol canvas{height:50vh}}
+.boxhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+/* one screen: three columns, scaled to the window by fit() */
+body.fit{overflow:hidden}
+.page.fit{max-width:none;margin:0;grid-template-columns:440px minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+/* overview on the left; keys on top, encryption and decryption underneath */
+.page.fit .leftcol{display:flex;flex-direction:column;gap:12px;grid-area:1/1/3/2;min-height:0}
+.page.fit #ringBox{flex:1}
+.page.fit #ringBox>.ring{flex:1 1 0;min-height:0;width:100%}
+.page.fit #alice{grid-area:1/2}
+.page.fit #bob{grid-area:1/3}
+.page.fit #decBox{grid-area:2/2}
+.page.fit #encBox{grid-area:2/3;max-height:430px}
+/* a bit tighter, so two boxes fit into one column */
+.page.fit table.eq td{padding:4px 8px}
+.page.fit .box{padding:6px 12px;margin-top:8px}
+.page.fit h3{margin:8px 0 4px}
+.page.fit section{display:flex;flex-direction:column;min-height:0;overflow:auto}
+.page.fit section>*{flex:none}
+/* with many equations only the lists scroll */
+/* the key fields use all the free height of Alice's box */
+.page.fit #alice>.forms{flex:1 1 0;min-height:110px;overflow:hidden}
+.vecs.many .vgrid{gap:1px 3px;padding:2px 5px}
+.page.fit section>.bottom{margin-top:auto;padding-top:8px}
+.page.fit #bobEq{flex:0 1 auto;min-height:90px;overflow:auto}
+.page.fit #bobEq.tall{max-height:none}
+/* overlays */
+dialog{padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dlghead{display:flex;justify-content:space-between;align-items:start;gap:16px}
+#latDlg{width:94vw;height:92vh;max-width:none;max-height:none}
+#latDlg[open]{display:flex;flex-direction:column}
+#latDlg .lat{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+#latDlg .side{overflow:auto;min-height:0}
+dialog.info{width:min(680px,94vw);max-height:92vh;font-size:18px}
+#eqDlg{width:min(760px,94vw)}
+#eqDlg .math{font-size:17px}
+#errDlg h4{margin:16px 0 4px;font-size:18px}
+#errDlg p{margin:4px 0}
+#errDlg .head{font-size:20px;font-weight:600}
+#whyDlg{width:min(680px,94vw);max-height:92vh;font-size:18px}
+#whyDlg .math{font-size:17px}
+#whyDlg .box p{white-space:normal}
+.ibtn{width:24px;height:24px;padding:0;margin-left:10px;border-radius:50%;border:2px solid var(--acc);color:var(--acc);font:italic 700 15px/1 ui-serif,Georgia,serif;vertical-align:2px}
+@media (max-width:900px){#latDlg .lat{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow:auto}.stage{height:60vh}#latDlg .side{overflow:visible}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- 1. Überblick und Ring (linke Spalte) -->
+<div class="leftcol">
+<section id="overview">
+  <h1>Verfahren von Regev</h1>
+  <div class="formula">
+    <span class="term pub" tabindex="0" aria-describedby="tipA">A<span class="bubble" role="tooltip" id="tipA"><span class="math">A ∈ ℤ<sub>q</sub><sup>n×m</sup></span> — zufällige Matrix, <b class="pub">öffentlich</b></span></span> ·
+    <span class="term sec" tabindex="0" aria-describedby="tipS">s<span class="bubble" role="tooltip" id="tipS"><span class="math">s ∈ ℤ<sub>q</sub><sup>m</sup></span> — Secret, <b class="sec">privat</b></span></span> +
+    <span class="term sec" tabindex="0" aria-describedby="tipE">e<span class="bubble" role="tooltip" id="tipE"><span class="math">e ∈ ℤ<sub>q</sub><sup>n</sup></span> — kleiner Fehler, <b class="sec">privat</b></span></span> =
+    <span class="term pub" tabindex="0" aria-describedby="tipB">b<span class="bubble" role="tooltip" id="tipB"><span class="math">b ∈ ℤ<sub>q</sub><sup>n</sup></span> — Ergebnis, <b class="pub">öffentlich</b></span></span>
+    <span style="font-size:20px">(mod <span id="qEcho"></span>)</span>
+  </div>
+  <h3>Parameter</h3>
+  <div class="params">
+    <label for="q">q =</label><input type="number" id="q" min="5" max="97" step="1"><span></span>
+    <label for="n">n =</label><input type="number" id="n" min="3" max="40" step="1"><span><span class="term" tabindex="0" aria-describedby="tipN">Gleichungen<span class="bubble" role="tooltip" id="tipN">entspricht den Dimensionen für die Gitter-Analogie</span></span></span>
+    <label for="m">m =</label><input type="number" id="m" min="1" max="8" step="1"><span><span class="term" tabindex="0" aria-describedby="tipM">Unbekannte<span class="bubble" role="tooltip" id="tipM">&lt; n und max. 8 aus Darstellungsgründen</span></span></span>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="f">Beispiel: <select id="preset"></select></label>
+  </div>
+</section>
+<section id="ringBox">
+  <h3>Der Ring ℤ<sub id="qSub"></sub></h3>
+  <svg class="ring" id="ringTop" viewBox="0 0 440 440" role="img" aria-label="Ring Z q"></svg>
+  <div class="latrow"><span class="latwrap" id="latWrap"><button class="primary" id="openLat">Gitterproblem (CVP) anzeigen</button><span class="bubble" role="tooltip" id="tipLat"></span></span></div>
+</section>
+</div>
+
+<!-- 2. Alice: Schlüssel -->
+<section id="alice">
+  <h2 class="keyhead pub">Alice · <span class="term" tabindex="0" aria-describedby="tipPriv">Private Key<span class="bubble" role="tooltip" id="tipPriv"></span></span></h2>
+  <div class="headrow"><h3>Schlüssel erzeugen</h3><button id="rndKey">Zufälliger Schlüssel</button></div>
+  <div class="forms">
+    <div class="vecs" id="keyVecs">
+      <div class="vec"><b class="pub">A</b><div class="vgrid" id="inA"></div></div>
+      <div class="vec"><b class="sec">s</b><div class="vgrid" id="inS"></div></div>
+      <div class="vec"><b class="sec">e</b><div class="vgrid" id="inE"></div></div>
+    </div>
+    <button class="errbtn" id="errBtn"></button>
+  </div>
+  <div class="bottom"><button class="primary" id="openEq">Gleichungssysteme anzeigen</button></div>
+</section>
+
+<!-- 3. Bob: Public Key -->
+<section id="bob">
+  <h2 class="keyhead sec">Bob · <span class="term" tabindex="0" aria-describedby="tipPub">Public Key<span class="bubble" role="tooltip" id="tipPub"></span></span></h2>
+  <div class="headrow"><h3>Gleichungssystem aus Bobs Sicht</h3><button id="rndSel">Zufällige Auswahl</button></div>
+  <div id="bobEq" class="scroll"></div>
+  <div class="bottom" id="sumEq"></div>
+</section>
+
+<!-- 4. Verschlüsseln (unter Bob) -->
+<section id="encBox">
+  <div class="boxhead">
+    <h2 class="sec">Verschlüsseln</h2>
+    <span class="f"><span>Bit <span class="mu">μ</span> =</span> <span class="seg" id="bitSeg"><button data-bit="0">0</button><button data-bit="1">1</button></span></span>
+  </div>
+  <div id="enc"></div>
+  <div style="margin-top:10px"><button class="primary" id="send">← (u, v) an Alice senden</button></div>
+</section>
+
+<!-- 5. Entschlüsseln (unter Alice) -->
+<section id="decBox">
+  <div class="boxhead">
+    <h2 class="pub">Entschlüsseln</h2>
+    <button class="primary" id="openEve">Eve</button>
+  </div>
+  <div id="dec"></div>
+</section>
+
+</div>
+
+<!-- Overlay: Gitterproblem (3D, nur für n = 3) -->
+<dialog id="latDlg" aria-labelledby="latTitle">
+  <div class="dlghead"><h2 id="latTitle">Verbindung zum Gitterproblem: CVP (Closest Vector Problem)</h2><button class="close" aria-label="Schliessen">✕</button></div>
+  <ul class="sub facts">
+    <li>Jede der n = 3 Gleichungen ist eine Koordinatenachse.</li>
+    <li>Alle Punkte A·c mod q (für jeden Koeffizientenvektor c) bilden zusammen mit ihren Kopien im Abstand q ein Gitter.</li>
+    <li><span class="pub">b</span> liegt knapp neben dem Gitterpunkt A·<span class="sec">s</span>, der Abstand ist genau der Fehler <span class="sec">e</span>.</li>
+  </ul>
+  <div class="lat">
+    <div class="stage" id="stage"><canvas id="cv"></canvas><div id="msg">ziehen zum Drehen · scrollen zum Zoomen · Punkt überfahren für Details</div><div id="tip"></div></div>
+    <div class="side">
+      <h3 style="margin-top:0">Legende</h3>
+      <ul class="legend">
+        <li><span class="sw" style="background:var(--pub)"></span>b</li>
+        <li><span class="sw" style="background:var(--pt)"></span>Gitterpunkte</li>
+        <li><span class="sw" style="background:var(--sec)"></span>A·s und Fehler e (Alices Wissen)</li>
+        <li><span class="sw" style="background:var(--ok)"></span>Nächster Gitterpunkt zu b (CVP lösen)</li>
+        <li><span class="sw" style="background:var(--acc)"></span>Spaltenvektoren von A</li>
+        <li><span class="sw" style="background:var(--basis)"></span>Basisvektoren von L (Spalten von B)</li>
+      </ul>
+      <h3>Das Gitter</h3>
+      <div id="latInfo"></div>
+      <h3>Beste Kandidaten für s</h3>
+      <div id="cands" class="scroll"></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Overlay: Alices Gleichungssystem -->
+<dialog class="info" id="eqDlg" aria-labelledby="eqTitle">
+  <div class="dlghead"><h2 id="eqTitle">Gleichungssystem (Alice kennt alles)</h2><button class="close" aria-label="Schliessen">✕</button></div>
+  <div id="aliceEq"></div>
+</dialog>
+
+<!-- Overlay: Bewertung des Fehlervektors -->
+<dialog class="info" id="errDlg" aria-labelledby="errTitle">
+  <div class="dlghead"><h2 id="errTitle">Fehlervektor e</h2><button class="close" aria-label="Schliessen">✕</button></div>
+  <div id="errBody"></div>
+</dialog>
+
+<!-- Overlay: Eve greift an -->
+<dialog id="eveDlg" aria-labelledby="eveTitle">
+  <div class="dlghead"><h2 id="eveTitle">Eve: Brute Force auf das Secret s</h2><button class="close" aria-label="Schliessen">✕</button></div>
+  <p class="sub" id="eveKnows"></p>
+  <div class="row controls">
+    <button class="primary" id="eveRun">▶ Start</button>
+    <button id="eveStep">Schritt</button>
+    <button id="eveReset">Zurücksetzen</button>
+  </div>
+  <div class="attack">
+    <div class="gridcol">
+      <progress max="1" value="0"></progress>
+      <canvas role="img" aria-label="Raster aller Kandidaten für s"></canvas>
+      <div id="eveTip"></div>
+    </div>
+    <div class="infocol">
+      <div class="stats"></div>
+      <div class="now math"></div>
+      <p class="result"></p>
+    </div>
+  </div>
+</dialog>
+
+<!-- Overlay: Herleitung der Entschlüsselung -->
+<dialog id="whyDlg" aria-labelledby="whyTitle">
+  <div class="dlghead"><h2 id="whyTitle">Warum funktioniert das?</h2><button class="close" aria-label="Schliessen">✕</button></div>
+  <div id="why"></div>
+</dialog>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const QMIN=5, QMAX=97, NMIN=3, NMAX=40, MMAX=8;
+const DIM=3; // the lattice can only be drawn for n = 3 equations
+const MANY=4; // above this many equations the lists scroll and long sums are shortened
+
+const PRESETS=[
+ // the slide example with its equations 1, 3 and 4 (the ones Bob adds up on the slide)
+ {name:'Default',q:17,A:[[9,8],[7,11],[6,9]],s:[3,5],e:[1,1,0],sel:[true,true,true],bit:1},
+ {name:'Fehler zu gross',q:17,A:[[9,8],[7,11],[6,9]],s:[3,5],e:[3,2,2],sel:[true,true,true],bit:0},
+ {name:'Beispiel von Regev',...regevExample()}
+];
+
+// Parameter sizes as in Regev, section 5 (there n and m are named the other way round):
+// q prime between m² and 2m², n >= (1+ε)(m+1)·log₂q equations. Seeded, so it is always the same key.
+function regevExample(){
+  const m=4,q=31,n=28;
+  let seed=2005;
+  const rnd=k=>{seed=(seed*48271)%2147483647;return seed%k;};
+  const A=Array.from({length:n},()=>Array.from({length:m},()=>rnd(q)));
+  const s=Array.from({length:m},()=>rnd(q));
+  // not Gaussian: 7× +1, 7× −1, 14× 0, so that every selection decrypts correctly
+  const e=Array.from({length:n},(_,i)=>i<7?1:i<14?-1:0);
+  for(let i=n-1;i>0;i--){const j=rnd(i+1);[e[i],e[j]]=[e[j],e[i]];}
+  const sel=Array.from({length:n},()=>rnd(2)===1);
+  return {q,A,s,e,sel,bit:1};
+}
+
+const st={q:17,n:3,m:2,A:[],s:[],e:[],sel:[],bit:1,sent:false};
+const rot={yaw:-0.6,pitch:0.4,zoom:1};
+
+/* ---------- arithmetic ---------- */
+const mod=(x,q)=>((x%q)+q)%q;
+const cmod=(x,q)=>{const r=mod(x,q);return r>q/2?r-q:r;};   // representative in (-q/2, q/2]
+const dot=(u,v)=>u.reduce((a,x,i)=>a+x*v[i],0);
+const norm=v=>Math.sqrt(dot(v,v));
+const half=()=>Math.floor(st.q/2);
+const circ=(a,b)=>Math.abs(cmod(a-b,st.q));
+const Ared=()=>st.A.map(r=>r.map(x=>mod(x,st.q)));
+const sred=()=>st.s.map(x=>mod(x,st.q));
+const eSig=()=>st.e.map(x=>cmod(x,st.q));
+const Asv=s=>Ared().map(r=>mod(dot(r,s),st.q));
+const bVec=()=>Asv(sred()).map((x,i)=>mod(x+eSig()[i],st.q));
+
+function encrypt(){
+  const A=Ared(),b=bVec(),idx=st.sel.flatMap((on,i)=>on?[i]:[]);
+  const uRaw=Array.from({length:st.m},(_,j)=>idx.reduce((a,i)=>a+A[i][j],0));
+  const bSum=idx.reduce((a,i)=>a+b[i],0);
+  const vRaw=bSum+st.bit*half();
+  return {idx,uRaw,u:uRaw.map(x=>mod(x,st.q)),bSum,vRaw,v:mod(vRaw,st.q)};
+}
+// the bit whose symbol (0 or half) is closer to r, null on a tie
+const decide=r=>{const d0=circ(r,0),d1=circ(r,half());return d0<d1?0:d1<d0?1:null;};
+// largest error sum Bob can produce; every sum below half/2 decrypts correctly
+const maxSum=()=>Math.ceil(half()/2)-1;
+// the selection with the largest error sum: all equations whose error has the same sign
+function worstChoice(){
+  const e=eSig();
+  const pick=sign=>{const idx=e.flatMap((x,i)=>x*sign>0?[i]:[]);return {idx,sum:idx.reduce((a,i)=>a+e[i],0)};};
+  const pos=pick(1),neg=pick(-1);
+  return {pos:pos.sum,neg:neg.sum,...(pos.sum>=-neg.sum?pos:neg)};
+}
+function decrypt(c){
+  const s=sred(),ipRaw=dot(c.u,s),ip=mod(ipRaw,st.q),r=mod(c.v-ip,st.q);
+  const d0=circ(r,0),d1=circ(r,half());
+  return {ipRaw,ip,r,d0,d1,bit:decide(r),errSum:c.idx.reduce((a,i)=>a+eSig()[i],0)};
+}
+
+/* ---------- html helpers ---------- */
+const sub=k=>String(k).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+// abbreviate long sums and lists
+const short=a=>a.length>6?[...a.slice(0,3),'…',...a.slice(-2)]:a;
+const num=x=>x<0?'−'+(-x):String(x);
+const par=x=>x<0?'('+num(x)+')':String(x);
+const pub=x=>'<span class="pub">'+x+'</span>';
+const sec=x=>'<span class="sec">'+x+'</span>';
+const tup=v=>'('+v.map(num).join(', ')+')';
+const sumStr=a=>a.length?a.map((x,i)=>i?(x<0?' − '+(-x):' + '+x):num(x)).join(''):'0';
+const MU='<span class="mu">μ</span>';
+const floor=x=>'<span class="floor" role="img" aria-label="abgerundet '+x+'">'+x+'</span>';
+const mat=rows=>'<span class="mat math" style="grid-template-columns:repeat('+rows[0].length+',auto)">'+rows.map(r=>r.map(x=>'<span>'+x+'</span>').join('')).join('')+'</span>';
+const col=v=>mat(v.map(x=>[x]));
+
+/* ---------- ring ---------- */
+function drawRing(svg,mark){
+  const q=st.q,h=half(),C=220,R=165;
+  const pos=(k,r)=>{const a=k/q*2*Math.PI-Math.PI/2;return [C+r*Math.cos(a),C+r*Math.sin(a)];};
+  const f=p=>p[0].toFixed(1)+' '+p[1].toFixed(1);
+  // arc along the ring from value a, going `len` steps (negative = counter-clockwise)
+  const arc=(a,len,r)=>{const p=pos(a,r),e=pos(a+len,r);return 'M'+f(p)+' A'+r+' '+r+' 0 '+(Math.abs(len)>q/2?1:0)+' '+(len>0?1:0)+' '+f(e);};
+  const nr=Math.max(3.5,Math.min(15,Math.PI*R/q*0.78));
+  const every=Math.ceil(q/34);
+  let o='<circle cx="'+C+'" cy="'+C+'" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="2"/>';
+  if(mark){
+    // decision regions: which of 0 and h is closer (one path per bit, so no seams)
+    const reg=['',''];
+    for(let k=0;k<q;k++){
+      const d0=circ(k,0),d1=circ(k,h); if(d0!==d1) reg[d0<d1?0:1]+=arc(k-0.5,1,R);
+    }
+    reg.forEach((d,bit)=>o+='<path d="'+d+'" fill="none" stroke="var(--b'+bit+')" stroke-width="'+(2*nr+10)+'" opacity=".22"/>');
+    const from=mark.bit*h,len=mark.errSum;
+    if(len&&Math.abs(len)<q){
+      const ra=R-nr-14,end=pos(from+len,ra),bef=pos(from+len-Math.sign(len)*Math.min(0.45,Math.abs(len)/2),ra);
+      const ang=Math.atan2(end[1]-bef[1],end[0]-bef[0]),L=10;
+      o+='<path d="'+arc(from,len,ra)+'" fill="none" stroke="var(--sec)" stroke-width="3"/>';
+      o+='<path d="M'+f(end)+' L'+f([end[0]-L*Math.cos(ang-.45),end[1]-L*Math.sin(ang-.45)])+' L'+f([end[0]-L*Math.cos(ang+.45),end[1]-L*Math.sin(ang+.45)])+' Z" fill="var(--sec)"/>';
+    }
+  }
+  for(let k=0;k<q;k++){
+    const p=pos(k,R),isR=mark&&k===mark.r,c=k===0?'var(--b0)':k===h?'var(--b1)':null,big=c||isR;
+    const r=big?Math.max(nr,11):nr;
+    if(isR) o+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(r+6)+'" fill="none" stroke="var(--r)" stroke-width="4"/>';
+    o+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="'+(c||'var(--card)')+'" stroke="'+(c||'var(--mut)')+'" stroke-width="1.5"><title>'+k+'</title></circle>';
+    const near=x=>Math.min(Math.abs(k-x),q-Math.abs(k-x))<every;
+    const show=big||(k%every===0&&!near(0)&&!near(h)&&!(mark&&near(mark.r)));
+    if(!show) continue;
+    const inside=nr>=10||big, t=inside?p:pos(k,R+nr+13);
+    o+='<text x="'+t[0]+'" y="'+t[1]+'" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="'+(big?700:400)+'" fill="'+(c?'var(--card)':'var(--fg)')+'">'+k+'</text>';
+  }
+  const txt=(y,s,c,w,sz)=>'<text x="'+C+'" y="'+y+'" text-anchor="middle" font-size="'+(sz||15)+'" font-weight="'+(w||400)+'" fill="'+c+'">'+s+'</text>';
+  if(mark){
+    o+=txt(C-34,'● nahe bei 0 → Bit 0','var(--b0)',600)+txt(C-10,'● nahe bei '+h+' → Bit 1','var(--b1)',600);
+    o+=txt(C+20,'◯ r = '+mark.r,'var(--r)',700,18);
+    o+=txt(C+46,'Fehlersumme: '+num(mark.errSum),'var(--sec)',600);
+  } else {
+    o+=txt(C-8,'0 steht für Bit 0','var(--b0)',600)+txt(C+18,h+' steht für Bit 1','var(--b1)',600);
+  }
+  svg.innerHTML=o;
+}
+
+/* ---------- Alice ---------- */
+function renderErrorStatus(){
+  const e=eSig(),n=st.n,m=st.m,h=half(),B=maxSum(),w=worstChoice();
+  const high=Math.abs(w.sum)>B,zero=e.every(x=>x===0);
+  const eq=i=>i==='…'?i:'('+(i+1)+')';
+  let o='';
+  if(high){
+    // a sum that is too large flips at least one of the two bits
+    const bit=[st.bit,1-st.bit].find(c=>decide(mod(c*h+w.sum,st.q))!==c);
+    o+='<p class="head badc">✗ Fehler zu gross</p><p>Wählt Bob '+short(w.idx).map(eq).join(' + ')+', ist Σe = '+num(w.sum)+': Bit '+bit+' wird nicht richtig gelesen.</p>';
+  }
+  if(zero) o+='<p class="head c1">⚠ Kein Fehler</p><p>Ohne Fehler ist b = A·s: s lässt sich mit dem Gauss-Algorithmus berechnen.</p>';
+  else if(!high) o+='<p class="head good">✓ Fehler passt</p>';
+  // Regev, theorem 1.1 (his n is our m, his p is our q); the standard deviation of Ψ_α is αq/√(2π)
+  const width=2*Math.sqrt(m),sigma=width/Math.sqrt(2*Math.PI);
+  o+='<h4>Untergrenze (Sicherheit): α·q &gt; 2√m</h4>';
+  o+='<p>Nach Regev ist LWE schwer, wenn die Fehler aus einer genügend breiten Gauss-Verteilung stammen:</p>';
+  o+='<p class="math">α·q &gt; 2·√'+m+' ≈ '+width.toFixed(2)+'</p>';
+  o+='<p class="math">Standardabweichung σ = α·q / √(2π) &gt; '+sigma.toFixed(2)+'</p>';
+  if(width>=st.q) o+='<p class="badc">Nicht erfüllbar (α &lt; 1): q ist zu klein für m = '+m+'.</p>';
+  o+='<h4>Obergrenze (Entschlüsselung): |Σe<sub>i</sub>| &lt; '+floor('q/2')+'/2</h4>';
+  o+='<p>Damit das Bit richtig entschlüsselt wird, muss die Summe aller positiven e<sub>i</sub> unter '+floor('q/2')+'/2 bleiben und die Summe aller negativen e<sub>i</sub> über −'+floor('q/2')+'/2:</p>';
+  const verdictSum=ok=>ok?' <span class="good">✓</span>':' <span class="badc">✗</span>';
+  o+='<p class="math">positive e<sub>i</sub>: '+w.pos+(w.pos<=B?' &lt; ':' ≥ ')+(h/2)+verdictSum(w.pos<=B)+'</p>';
+  o+='<p class="math">negative e<sub>i</sub>: '+num(w.neg)+(-w.neg<=B?' &gt; −':' ≤ −')+(h/2)+verdictSum(-w.neg<=B)+'</p>';
+  $('#errBody').innerHTML=o;
+  // the button shows the verdict at a glance
+  const btn=$('#errBtn'),verdict=high?'Fehler zu gross':zero?'Kein Fehler':'Fehler passt';
+  btn.className='errbtn'+(high?' high':zero?' low':'');
+  btn.textContent=high?'✗':zero?'⚠':'✓';
+  btn.title=verdict+': Details anzeigen'; btn.setAttribute('aria-label',btn.title);
+  $('#inE').classList.toggle('over',high);
+}
+function renderAlice(){
+  const A=Ared(),s=sred(),e=eSig(),b=bVec(),q=st.q;
+  let h='<div class="eqline scroll">'+mat(A.map(r=>r.map(pub)))+' · '+col(s.map(sec))+' + '+col(e.map(x=>sec(num(x))))+' = '+col(b.map(pub))+' <span class="math">mod '+q+'</span></div>';
+  h+='<div class="scroll"><table class="eq math">';
+  for(let i=0;i<st.n;i++){
+    const raw=dot(A[i],s)+e[i];
+    h+='<tr><td>('+(i+1)+')</td><td>'+A[i].map((a,j)=>pub(a)+'·'+sec(s[j])).join(' + ')+(e[i]<0?' − ':' + ')+sec(Math.abs(e[i]))+' = '+num(raw)+' ≡ <b>'+pub(b[i])+'</b></td></tr>';
+  }
+  h+='</table></div>';
+  $('#aliceEq').innerHTML=h;
+  renderErrorStatus();
+  $('#tipPriv').innerHTML='<b class="pub">Private Key</b><br><span class="math">s = '+sec(tup(s))+'</span><br>Ebenfalls geheim, zum Entschlüsseln aber nicht nötig:<br><span class="math">e = '+sec(tup(e))+'</span>';
+}
+function renderDecrypt(){
+  const box=$('#dec'),c=encrypt();
+  if(!st.sent||!c.idx.length){ box.innerHTML=''; return null; }
+  const d=decrypt(c),q=st.q,h=half(),s=sred(),ok=d.bit===st.bit;
+  let o='<div class="box cipher math"><p>Empfangen: u = '+tup(c.u)+', v = '+c.v+'</p></div>';
+  o+='<div class="box math"><p>⟨u, s⟩ = '+c.u.map((x,j)=>x+'·'+sec(s[j])).join(' + ')+' = '+d.ipRaw+' ≡ '+d.ip+'</p>';
+  o+='<p>r = v − ⟨u, s⟩ = '+c.v+' − '+d.ip+' ≡ <b class="cr">'+d.r+'</b> (mod '+q+')</p>';
+  o+='<p>Abstand zu <span class="c0">0</span>: <b>'+d.d0+'</b> &nbsp; Abstand zu <span class="c1">'+h+'</span>: <b>'+d.d1+'</b></p>';
+  o+='<p class="result '+(ok?'good':'badc')+'">'+(d.bit===null?'✗ Gleich weit entfernt: Bit nicht erkennbar':(ok?'✓':'✗')+' Alice liest Bit '+d.bit+(ok?'':', Bob hat aber '+st.bit+' gesendet'))+'<button class="ibtn" id="whyBtn" aria-label="Warum funktioniert das?" title="Warum funktioniert das?">i</button></p></div>';
+  box.innerHTML=o;
+  const errs=short(c.idx.map(i=>eSig()[i]));
+  let w='<div class="box math">';
+  w+='<p>v = Σ b<sub>i</sub> + '+MU+'·'+h+'</p><p>&nbsp;&nbsp;= Σ (a<sub>i</sub>·'+sec('s')+' + '+sec('e<sub>i</sub>')+') + '+MU+'·'+h+'</p><p>&nbsp;&nbsp;= ⟨u, '+sec('s')+'⟩ + '+sec('Σ e<sub>i</sub>')+' + '+MU+'·'+h+'</p>';
+  w+='<p style="margin-top:8px">r = v − ⟨u, '+sec('s')+'⟩ = '+MU+'·'+h+' + '+sec('Σ e<sub>i</sub>')+'</p>';
+  w+='<p>&nbsp;&nbsp;= '+st.bit+'·'+h+' + '+sec('('+sumStr(errs)+')')+' = '+num(st.bit*h+d.errSum)+' ≡ <b class="cr">'+d.r+'</b></p>';
+  w+='<p class="wrap" style="font-family:system-ui,sans-serif;margin-top:8px">Das Secret hebt sich weg. Übrig bleiben die Nachricht und die kleine Fehlersumme (hier <b class="sec">'+num(d.errSum)+'</b>). Sicher erkannt wird das Bit, solange der Betrag der Fehlersumme kleiner als '+floor('q/2')+'/2 = '+(h/2)+' ist.</p></div>';
+  $('#why').innerHTML=w;
+  const mark={r:d.r,errSum:d.errSum,bit:st.bit};
+  return mark;
+}
+
+/* ---------- Bob ---------- */
+function renderBob(){
+  const A=Ared(),b=bVec(),q=st.q,h=half(),c=encrypt();
+  // the public key as Bob sees it: a system of equations with unknown s and e
+  const equation=i=>A[i].map((a,j)=>pub(a)+'·'+sec('s'+sub(j+1))).join(' + ')+' + '+sec('e'+sub(i+1))+' = <b>'+pub(b[i])+'</b>';
+  const modLine='<span class="modline">mod '+q+'</span>';
+  const all=A.map((_,i)=>i);
+  $('#tipPub').innerHTML='<b class="sec">Public Key</b><span class="math pubsys">'+
+    short(all).map(i=>'<span>'+(i==='…'?'⋮':'('+(i+1)+') '+equation(i))+'</span>').join('')+modLine+'</span>';
+  let o='<table class="eq math">';
+  for(const i of all){
+    o+='<tr class="pick'+(st.sel[i]?' on':'')+'" data-i="'+i+'"><td><input type="checkbox" aria-label="Gleichung '+(i+1)+'"'+(st.sel[i]?' checked':'')+'></td><td>('+(i+1)+')</td><td>'+equation(i)+'</td></tr>';
+  }
+  $('#bobEq').innerHTML=o+'</table><p class="math">'+modLine+'</p>';
+  $('#bobEq').classList.toggle('tall',st.n>MANY);
+  const enc=$('#enc'); $('#send').disabled=!c.idx.length;
+  if(!c.idx.length){ $('#sumEq').innerHTML=''; enc.innerHTML='<p class="sub">Wähle mindestens eine Gleichung aus.</p>'; return; }
+  const names=short(c.idx.map(i=>'('+(i+1)+')')).join(' + ');
+  let sum='<div class="box math"><p class="mut">Summe der Gleichungen '+names+':</p>';
+  sum+='<p>'+c.u.map((x,j)=>pub(x)+'·'+sec('s'+sub(j+1))).join(' + ')+' + '+sec('('+short(c.idx.map(i=>'e'+sub(i+1))).join(' + ')+')')+' ≡ '+pub(mod(c.bSum,q))+'</p></div>';
+  $('#sumEq').innerHTML=sum;
+  let e='';
+  e+='<div class="box math">';
+  e+='<p>u = Σ a<sub>i</sub> ≡ <b>'+tup(c.u)+'</b> (mod q)</p>';
+  e+='<p>v = Σ b<sub>i</sub> + '+MU+'·<span class="c1">'+floor('q/2')+'</span> = '+c.bSum+' + <span class="mu">'+st.bit+'</span>·<span class="c1">'+h+'</span> ≡ <b>'+c.v+'</b> (mod q)</p></div>';
+  e+='<div class="box cipher math"><p>Verschlüsselter Text: <b>(u, v) = ('+tup(c.u)+', '+c.v+')</b></p></div>';
+  enc.innerHTML=e;
+}
+
+/* ---------- lattice data ---------- */
+let lat={pts:[],cands:[],best:Infinity};
+// Basis of L = A·Z^m + q·Z^n in Hermite form (lower triangular), computed from A and q only.
+// Works for every q, also if q is not prime or the columns of A are dependent.
+function latticeBasis(){
+  const q=st.q,A=Ared();
+  let gens=[
+    ...Array.from({length:st.m},(_,j)=>A.map(r=>r[j])),
+    ...Array.from({length:DIM},(_,k)=>Array.from({length:DIM},(_,i)=>i===k?q:0))
+  ];
+  const basis=[];
+  for(let i=0;i<DIM;i++){
+    // Euclidean algorithm until a single generator is non-zero in coordinate i
+    let used=gens.filter(v=>v[i]!==0);
+    gens=gens.filter(v=>v[i]===0);
+    while(used.length>1){
+      used.sort((a,b)=>Math.abs(a[i])-Math.abs(b[i]));
+      const p=used[0];
+      const rest=used.slice(1).map(v=>{
+        const f=Math.trunc(v[i]/p[i]);
+        // later coordinates may be reduced mod q, because the vector with q in coordinate k is still a generator
+        return v.map((x,k)=>k>i?mod(x-f*p[k],q):x-f*p[k]);
+      });
+      used=[p,...rest.filter(v=>v[i]!==0)];
+      gens.push(...rest.filter(v=>v[i]===0));
+    }
+    basis.push(used[0][i]<0?used[0].map(x=>-x):used[0]);
+  }
+  // keep the entries below each pivot smaller than the pivot of their row
+  for(let j=1;j<DIM;j++) for(let i=0;i<j;i++){
+    const f=Math.floor(basis[i][j]/basis[j][j]);
+    basis[i]=basis[i].map((x,k)=>x-f*basis[j][k]);
+  }
+  return basis;
+}
+function computeLattice(){
+  if(st.n!==DIM) return;
+  const q=st.q,b=bVec(),pts=[],seen=new Map(),cands=[];
+  const total=Math.pow(q,st.m);
+  for(let k=0;k<total;k++){
+    const s=st.m===1?[k]:[Math.floor(k/q),k%q];
+    const p=Asv(s),diff=b.map((x,i)=>cmod(x-p[i],q)),d=norm(diff);
+    cands.push({s,p,diff,d});
+    const key=p.join(',');
+    if(!seen.has(key)){seen.set(key,1);pts.push({s,p});}
+  }
+  cands.sort((x,y)=>x.d-y.d);
+  lat={pts,cands,best:cands[0].d,basis:latticeBasis()};
+}
+function renderLatInfo(){
+  if(st.n!==DIM) return;
+  const q=st.q,A=Ared(),s=sred(),b=bVec();
+  // B = (A·C mod q) ∥ q·(unit columns): the basis columns are either points A·c mod q
+  // or q in a single coordinate. Usually C is m×m and there are n − m columns of the second kind.
+  const B=lat.basis;
+  const isQ=v=>v.every(x=>mod(x,q)===0);
+  const fromA=B.filter(v=>!isQ(v)),fromQ=B.flatMap((v,i)=>isQ(v)?[i]:[]);
+  const rows=cols=>cols[0].map((_,r)=>cols.map(c=>c[r]));
+  const C=fromA.map(v=>lat.cands.find(c=>c.p.every((x,k)=>x===v[k])).s);
+  const unit=i=>[0,1,2].map(k=>k===i?1:0);
+  const symbolic=[...(C.length?['(A·C mod q)']:[]),...fromQ.map(i=>'q·'+tup(unit(i))+'<sup>T</sup>')].join(' ∥ ');
+  const numeric=[...(C.length?['<span class="math">(</span>'+mat(A.map(r=>r.map(pub)))+'<span class="math">·</span>'+mat(rows(C))+'<span class="math">mod '+q+')</span>']:[]),
+    ...fromQ.map(i=>col(unit(i).map(x=>x*q)))].join('<span class="math">∥</span>');
+  // the staircase shape only holds if the columns from A come first
+  const staircase=C.length&&B.slice(0,C.length).every(v=>!isQ(v));
+  $('#latInfo').innerHTML='<div class="basis">'+
+    (C.length?'<div class="eqline"><span class="math">C =</span>'+mat(rows(C))+'</div>'+(staircase?'<div class="mut">C so gewählt, dass Stufenform erreicht wird</div>':''):'')+
+    '<div class="math">B = '+symbolic+'</div>'+
+    // the result keeps the order of the concatenation, so that the equation also holds in special cases
+    '<div class="eqline"><span class="math">B =</span>'+numeric+'<span class="eqline"><span class="math">=</span>'+
+    mat(rows([...fromA,...fromQ.map(i=>unit(i).map(x=>x*q))]))+'</span></div></div>'+
+    '<ul class="latfacts"><li><b>'+lat.pts.length+'</b> Punkte im Würfel [0, '+q+')³</li>'+
+    '<li>Zielpunkt <span class="pub math">b = '+tup(b)+'</span></li></ul>';
+  const best=lat.cands.filter(c=>c.d-lat.best<1e-9);
+  const isS=c=>c.s.every((x,i)=>x===s[i]);
+  let o='<table class="cand math"><tr><th>s\'</th><th>b − A·s\'</th><th>Abstand</th></tr>';
+  const show=lat.cands.slice(0,5);
+  if(!show.some(isS)) show.push(lat.cands.find(isS));
+  show.forEach(c=>{o+='<tr class="'+(isS(c)?'hit':'')+'"><td>'+tup(c.s)+(isS(c)?' = <span class="sec">s</span>':'')+'</td><td>'+tup(c.diff)+'</td><td>'+c.d.toFixed(2)+'</td></tr>';});
+  o+='</table>';
+  if(best.length===1&&isS(best[0])) o+='<p style="font-size:14px">Der nächste Gitterpunkt zu b ist A·s bzw. dessen Kopie mod q. Wer CVP löst, kennt damit das Secret.</p>';
+  else o+='<div class="warn">'+(best.some(isS)?'Mehrere Gitterpunkte sind gleich nah an b: s ist nicht eindeutig.':'Für diese Matrix A liegt ein anderer Gitterpunkt näher an b: s ist nicht eindeutig.')+'</div>';
+  $('#cands').innerHTML=o;
+}
+
+/* ---------- 3D drawing ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');
+let hits=[];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function size(){
+  const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  const W=Math.max(1,Math.round(r.width)),H=Math.max(1,Math.round(r.height));
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return [W,H];
+}
+function arrow(a,c,color,w,dashed){
+  ctx.save(); ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=w||2;
+  if(dashed) ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); ctx.setLineDash([]);
+  const t=Math.atan2(c[1]-a[1],c[0]-a[0]),L=Math.min(10,Math.hypot(c[0]-a[0],c[1]-a[1])*0.6);
+  ctx.beginPath(); ctx.moveTo(c[0],c[1]);
+  ctx.lineTo(c[0]-L*Math.cos(t-0.4),c[1]-L*Math.sin(t-0.4));
+  ctx.lineTo(c[0]-L*Math.cos(t+0.4),c[1]-L*Math.sin(t+0.4)); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function label(text,p,color,dx,dy){
+  ctx.save(); ctx.font='bold 13px system-ui,sans-serif'; ctx.textBaseline='middle';
+  ctx.lineWidth=4; ctx.strokeStyle=css('--card'); ctx.strokeText(text,p[0]+dx,p[1]+dy);
+  ctx.fillStyle=color; ctx.fillText(text,p[0]+dx,p[1]+dy); ctx.restore();
+}
+function dotAt(p,r,color,hollow){
+  ctx.save(); ctx.beginPath(); ctx.arc(p[0],p[1],r,0,6.2832);
+  if(hollow){ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.setLineDash([3,2]);ctx.stroke();}
+  else{ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=css('--card');ctx.lineWidth=1.5;ctx.stroke();}
+  ctx.restore();
+}
+function draw(){
+  if(st.n!==DIM||!$('#latDlg').open) return;
+  const [W,H]=size(); ctx.clearRect(0,0,W,H); hits=[];
+  const q=st.q,b=bVec(),lo=[0,0,0],side=q; // the cube [0, q)³
+  const center=lo.map(x=>x+side/2),R=side*0.87;
+  const cy=Math.cos(rot.yaw),sy=Math.sin(rot.yaw),cp=Math.cos(rot.pitch),sp=Math.sin(rot.pitch);
+  const D=4.5*R,s0=Math.min(W,H)*0.43/R*rot.zoom;
+  // axes: b1 to the right, b2 into the depth, b3 up
+  const proj=v=>{
+    const x=v[0]-center[0],y=v[2]-center[2],z=-(v[1]-center[1]);
+    const x1=x*cy+z*sy,z1=-x*sy+z*cy,y2=y*cp-z1*sp,z2=y*sp+z1*cp,f=D/Math.max(D*0.2,D-z2);
+    return [W/2+x1*s0*f,H/2-y2*s0*f,z2,f];
+  };
+  // box
+  const corner=m=>lo.map((x,i)=>x+((m>>i)&1)*side);
+  ctx.save(); ctx.strokeStyle=css('--mut'); ctx.globalAlpha=.45; ctx.lineWidth=1; ctx.beginPath();
+  for(let m=0;m<8;m++)for(let t=0;t<3;t++){const n=m|(1<<t);if(n!==m){const a=proj(corner(m)),c=proj(corner(n));ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);}}
+  ctx.stroke(); ctx.restore();
+  const O=proj(lo);
+  for(let t=0;t<3;t++){
+    const end=lo.slice(); end[t]+=side; const E=proj(end);
+    arrow(O,E,css('--mut'),1.5);
+    label('b'+sub(t+1),E,css('--mut'),6,t===2?-10:6);
+    label(num(end[t]),proj(lo.map((x,i)=>i===t?x+side*0.88:x)),css('--mut'),-6,12);
+  }
+  label('0',O,css('--mut'),-8,14);
+  // lattice points
+  const list=lat.pts.map(pt=>({s:pt.s,p:pt.p,sc:proj(pt.p)}));
+  list.sort((a,c)=>a.sc[2]-c.sc[2]);
+  const base=lat.pts.length>1500?1.4:lat.pts.length>200?2.4:4;
+  ctx.fillStyle=css('--pt');
+  for(const it of list){
+    const t=Math.max(0,Math.min(1,(it.sc[2]/R+1)/2));
+    ctx.globalAlpha=0.2+0.7*t; ctx.beginPath(); ctx.arc(it.sc[0],it.sc[1],base*it.sc[3],0,6.2832); ctx.fill();
+  }
+  ctx.globalAlpha=1; hits=list;
+  // column vectors of A
+  const A=Ared();
+  for(let j=0;j<st.m;j++){const a=proj(A.map(r=>r[j]));arrow(O,a,css('--acc'),2.5);label('a'+sub(j+1),a,css('--acc'),8,0);}
+  const B=proj(b);
+  // a lattice point and its periodic copy that lies next to b
+  function point(p,color,name,lineName){
+    const diff=b.map((x,i)=>cmod(x-p[i],q)),copy=b.map((x,i)=>x-diff[i]),C=proj(copy);
+    const moved=copy.some((x,i)=>x!==p[i]);
+    if(moved){
+      const P=proj(p); dotAt(P,7,color); label(name,P,color,10,-10);
+      ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=.5;ctx.setLineDash([2,5]);ctx.beginPath();ctx.moveTo(P[0],P[1]);ctx.lineTo(C[0],C[1]);ctx.stroke();ctx.restore();
+      dotAt(C,7,color,true); label(name+' (Kopie mod q)',C,color,10,12);
+    } else { dotAt(C,7,color); label(name,C,color,10,12); }
+    arrow(C,B,color,3,!lineName);
+    if(lineName) label(lineName,[(C[0]+B[0])/2,(C[1]+B[1])/2],color,-4,-13);
+  }
+  // basis vectors v1, v2, v3 of the lattice
+  lat.basis.forEach((v,i)=>{const end=proj(v);arrow(O,end,css('--basis'),2.5);label('v'+sub(i+1),end,css('--basis'),-22,-4);});
+  // closest lattice point(s) to b; when it is A·s itself, only mark it with a ring
+  const As=Asv(sred());
+  lat.cands.filter(c=>c.d-lat.best<1e-9).slice(0,8).forEach(c=>{
+    if(c.p.every((x,i)=>x===As[i])){
+      const C=proj(b.map((x,i)=>x-c.diff[i])); ctx.save();ctx.strokeStyle=css('--ok');ctx.lineWidth=3;ctx.beginPath();ctx.arc(C[0],C[1],12,0,6.2832);ctx.stroke();ctx.restore();
+    } else point(c.p,css('--ok'),'CVP: s\' = '+tup(c.s),'');
+  });
+  point(As,css('--sec'),'A·s','e');
+  dotAt(B,8,css('--pub')); label('b',B,css('--pub'),12,-10);
+}
+
+/* ---------- inputs & update ---------- */
+function numInput(value,cls,label,onValue,normalise){
+  const i=document.createElement('input'); i.type='number'; i.step=1; i.value=value; i.className=cls; i.setAttribute('aria-label',label);
+  i.addEventListener('input',()=>{const v=Number(i.value); if(i.value!==''&&Number.isInteger(v)){onValue(v);changed();}});
+  i.addEventListener('change',()=>{i.value=normalise();});
+  return i;
+}
+function buildInputs(){
+  const A=$('#inA'),S=$('#inS'),E=$('#inE'); A.innerHTML=S.innerHTML=E.innerHTML='';
+  A.style.gridTemplateColumns='repeat('+st.m+',auto)';
+  $('#keyVecs').classList.toggle('many',st.n>MANY);
+  $('.page').classList.toggle('many',st.n>MANY);
+  $('#keyVecs').classList.toggle('wide',st.m>5);
+  for(let i=0;i<st.n;i++)for(let j=0;j<st.m;j++)
+    A.append(numInput(st.A[i][j],'pub','A '+(i+1)+','+(j+1),v=>st.A[i][j]=v,()=>st.A[i][j]=mod(st.A[i][j],st.q)));
+  for(let j=0;j<st.m;j++) S.append(numInput(st.s[j],'sec','s '+(j+1),v=>st.s[j]=v,()=>st.s[j]=mod(st.s[j],st.q)));
+  for(let i=0;i<st.n;i++) E.append(numInput(st.e[i],'sec','e '+(i+1),v=>st.e[i]=v,()=>st.e[i]=cmod(st.e[i],st.q)));
+  $('#n').value=st.n; $('#m').value=st.m; $('#m').max=Math.min(MMAX,st.n-1);
+}
+function segs(){
+  const on=(sel,key,val)=>$$(sel+' button').forEach(b=>{const a=b.dataset[key]===String(val);b.classList.toggle('on',a);b.setAttribute('aria-pressed',a);});
+  on('#bitSeg','bit',st.bit);
+}
+// With many equations, choose the row height so that the whole key fits into Alice's box.
+// Below 13px the fields would be unreadable, so very large keys scroll instead.
+function fitKeys(){
+  const keys=$('#keyVecs'); keys.style.removeProperty('--rowh');
+  if(st.n<=MANY||!$('.page').classList.contains('fit')) return;
+  const free=$('#alice>.forms').clientHeight-8; // minus the padding of the brackets
+  keys.style.setProperty('--rowh',Math.max(13,Math.min(26,Math.floor(free/st.n)-1))+'px');
+}
+function render(){
+  segs(); $('#qEcho').textContent=st.q; $('#qSub').textContent=st.q;
+  renderAlice(); renderBob();
+  const mark=renderDecrypt();
+  drawRing($('#ringTop'),mark);
+  const tooMany=st.n!==DIM,wrap=$('#latWrap');
+  $('#openLat').disabled=tooMany; wrap.classList.toggle('off',tooMany);
+  if(tooMany){wrap.tabIndex=0;wrap.setAttribute('aria-describedby','tipLat');}
+  else{wrap.removeAttribute('tabindex');wrap.removeAttribute('aria-describedby');}
+  $('#tipLat').textContent='Die Visualisierung unterstützt nur '+DIM+' Dimensionen';
+  renderLatInfo(); draw(); fitKeys();
+}
+// any change of key, message or selection invalidates the ciphertext Alice received
+function changed(){ st.sent=false; computeLattice(); render(); }
+
+function loadPreset(k){
+  const p=PRESETS[k];
+  Object.assign(st,{q:p.q,n:p.A.length,m:p.s.length,A:p.A.map(r=>r.slice()),s:p.s.slice(),e:p.e.slice(),sel:p.sel.slice(),bit:p.bit});
+  $('#q').value=st.q; buildInputs(); changed();
+}
+const randInt=n=>Math.floor(Math.random()*n);
+// change the dimensions, keeping the existing entries
+function resize(n,m){
+  const fit=(a,len,make)=>Array.from({length:len},(_,i)=>i<a.length?a[i]:make());
+  st.A=fit(st.A,n,()=>[]).map(r=>fit(r,m,()=>randInt(st.q)));
+  st.s=fit(st.s,m,()=>randInt(st.q));
+  st.e=fit(st.e,n,()=>randInt(3)-1);
+  st.sel=fit(st.sel,n,()=>false);
+  st.n=n; st.m=m; buildInputs(); changed();
+}
+// small errors in {-1,0,1}, not mostly zero, that always decrypt correctly as far as q allows it
+function randomErrors(){
+  const n=st.n,B=maxSum(),least=n-Math.max(Math.floor(n/2),st.m-1);
+  const k=least+randInt(Math.max(0,Math.min(n,2*B)-least)+1);
+  const lo=Math.max(0,k-B),hi=Math.min(k,B),plus=hi>=lo?lo+randInt(hi-lo+1):Math.floor(k/2);
+  const e=Array.from({length:n},(_,i)=>i<plus?1:i<k?-1:0);
+  for(let i=n-1;i>0;i--){const j=randInt(i+1);[e[i],e[j]]=[e[j],e[i]];}
+  return e;
+}
+
+PRESETS.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p.name;$('#preset').append(o);});
+$('#preset').addEventListener('change',e=>loadPreset(+e.target.value));
+$('#q').addEventListener('input',e=>{
+  const v=Number(e.target.value); if(!Number.isInteger(v)||v<QMIN||v>QMAX) return;
+  st.q=v; changed();
+});
+$('#q').addEventListener('change',e=>{
+  const v=Math.round(Number(e.target.value))||st.q;
+  st.q=Math.max(QMIN,Math.min(QMAX,v)); e.target.value=st.q;
+  st.A=Ared(); st.s=sred(); st.e=eSig(); buildInputs(); changed();
+});
+const clamp=(v,lo,hi,old)=>Number.isFinite(v)&&v?Math.max(lo,Math.min(hi,Math.round(v))):old;
+$('#n').addEventListener('change',e=>{
+  const n=clamp(Number(e.target.value),NMIN,NMAX,st.n);
+  resize(n,Math.min(st.m,n-1));
+});
+$('#m').addEventListener('change',e=>resize(st.n,clamp(Number(e.target.value),1,Math.min(MMAX,st.n-1),st.m)));
+$$('#bitSeg button').forEach(b=>b.addEventListener('click',()=>{st.bit=+b.dataset.bit;changed();}));
+$('#bobEq').addEventListener('click',e=>{
+  const tr=e.target.closest('tr.pick'); if(!tr) return;
+  const i=+tr.dataset.i; st.sel[i]=!st.sel[i]; changed();
+});
+$('#rndSel').addEventListener('click',()=>{
+  do st.sel=Array.from({length:st.n},()=>randInt(2)===1); while(!st.sel.includes(true));
+  changed();
+});
+$('#rndKey').addEventListener('click',()=>{
+  st.A=Array.from({length:st.n},()=>Array.from({length:st.m},()=>randInt(st.q)));
+  st.s=Array.from({length:st.m},()=>randInt(st.q));
+  st.e=randomErrors();
+  buildInputs(); changed();
+});
+$('#send').addEventListener('click',()=>{st.sent=true;render();$('#dec').scrollIntoView({behavior:'smooth',block:'nearest'});});
+
+let drag=null;
+const tip=$('#tip');
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};tip.style.display='none';cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{
+  if(drag){
+    rot.yaw+=(e.clientX-drag.x)*0.008; rot.pitch=Math.max(-1.5,Math.min(1.5,rot.pitch+(e.clientY-drag.y)*0.008));
+    drag={x:e.clientX,y:e.clientY}; draw(); return;
+  }
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  let found=null;
+  for(let i=hits.length-1;i>=0;i--) if(Math.hypot(hits[i].sc[0]-x,hits[i].sc[1]-y)<7){found=hits[i];break;}
+  if(!found){tip.style.display='none';return;}
+  tip.textContent='c = '+tup(found.s)+' → A·c = '+tup(found.p)+' (mod q)';
+  tip.style.display='block'; tip.style.left=Math.min(x+12,r.width-tip.offsetWidth-4)+'px'; tip.style.top=(y+12)+'px';
+});
+cv.addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('pointercancel',()=>drag=null);
+cv.addEventListener('pointerleave',()=>tip.style.display='none');
+cv.addEventListener('wheel',e=>{e.preventDefault();rot.zoom=Math.max(0.4,Math.min(6,rot.zoom*Math.exp(-e.deltaY*0.0015)));draw();},{passive:false});
+new ResizeObserver(draw).observe($('#stage'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+
+/* ---------- Eve: brute force search for the secret ---------- */
+const MAXCELLS=10000;                       // above this, one grid field stands for a block of attempts
+const BLOCKS={cols:60,rows:40};
+
+// Try every secret s' and keep the one with the smallest error b − A·s'.
+function secretAttack(d){
+  const {A,b,q,n,m}=d,s=Array(m).fill(0),res=b.slice();
+  let first=true;
+  return {s,res,next(){
+    if(!first) for(let j=0;j<m;j++){        // count up s' like an odometer, update the residual on the way
+      for(let i=0;i<n;i++){res[i]-=A[i][j];if(res[i]<0)res[i]+=q;}
+      if(++s[j]<q) break;
+      s[j]=0;
+    }
+    first=false;
+    let sq=0;
+    for(let i=0;i<n;i++){const x=res[i]>q/2?res[i]-q:res[i];sq+=x*x;}
+    return sq;
+  }};
+}
+// milliseconds per attempt on this computer, measured on a separate instance
+function measure(make){
+  const a=make(),t0=performance.now();
+  let k=0,t=0;
+  do{for(let i=0;i<2000;i++)a.next();k+=2000;t=performance.now()-t0;}while(t<15&&k<1e6);
+  return t>0?t/k:null;
+}
+function duration(ms){
+  const f=x=>x>=100?Math.round(x).toLocaleString('de-CH'):x.toPrecision(2);
+  if(ms<1) return f(ms*1000)+' µs';
+  if(ms<1000) return f(ms)+' ms';
+  const s=ms/1000;
+  if(s<120) return f(s)+' s';
+  if(s<7200) return f(s/60)+' min';
+  if(s<172800) return f(s/3600)+' h';
+  if(s<63072000) return f(s/86400)+' Tage';
+  const y=s/31536000;
+  return (y<1e6?f(y):y.toExponential(1).replace('e+',' · 10^'))+' Jahre';
+}
+const big=x=>x<1e12?x.toLocaleString('de-CH'):x.toExponential(1).replace('e+',' · 10^');
+const list=a=>tup(short(a));
+
+let eve=null;
+function eveReset(){
+  eveStop();
+  const c=encrypt(),d={A:Ared(),b:bVec(),u:c.u,v:c.v,q:st.q,n:st.n,m:st.m};
+  if(!c.idx.length){eve=null;}
+  else{
+    const total=Math.pow(d.q,d.m),single=total<=MAXCELLS,make=()=>secretAttack(d);
+    // for small m = 2 the grid is the plane of all s' = (s'1, s'2)
+    const cols=!single?BLOCKS.cols:d.m===2?d.q:Math.ceil(Math.sqrt(total*1.5));
+    eve={d,secret:sred(),bit:st.bit,run:make(),per:measure(make),total,tries:0,done:false,best:null,single,cols,
+      cells:new Float64Array(single?total:BLOCKS.cols*BLOCKS.rows).fill(-1),at:0,
+      bestTry:new Float64Array(single?total:BLOCKS.cols*BLOCKS.rows),hover:null,geo:null};
+  }
+  $('#eveKnows').innerHTML=eve?'Eve kennt nur den Public Key (A, b) und den abgefangenen Text <span class="math">(u, v) = ('+list(c.u)+', '+c.v+')</span>. Sie probiert jedes mögliche s\' durch.':'Bob hat keine Gleichung gewählt, es gibt keinen Text zum Abfangen.';
+  $$('#eveDlg .controls button').forEach(x=>x.disabled=!eve);
+  $('.attack').hidden=!eve; $('#eveTip').style.display='none';
+  eveRender();
+}
+function eveTry(){
+  const a=eve;
+  if(a.done) return;
+  const cell=a.single?a.tries:Math.floor(a.tries/a.total*a.cells.length);
+  a.at=cell; a.tries++;
+  const sq=a.run.next();
+  if(a.cells[cell]<0||sq<a.cells[cell]){a.cells[cell]=sq;a.bestTry[cell]=a.tries-1;}
+  if(!a.best||sq<a.best.sq) a.best={sq,s:a.run.s.slice(),cell};
+  if(a.tries>=a.total) a.done=true;
+}
+function eveRender(){
+  if(!eve) return;
+  const a=eve,d=a.d,box=$('.attack'),time=count=>a.per?duration(count*a.per):'nicht messbar';
+  box.querySelector('.stats').innerHTML=['<b>Versuche:</b> '+big(a.tries)+' von '+big(a.total),
+    '<b>Rechenzeit:</b> '+(a.tries?time(a.tries):'–'),'<b>Alle Versuche:</b> ≈ '+time(a.total)].join('<br>');
+  box.querySelector('progress').value=a.done?1:a.tries/a.total;
+  const size=x=>Math.sqrt(x).toFixed(2),readBit=s=>decide(mod(d.v-dot(d.u,s),d.q));
+  let now='',res='',success=false;
+  if(a.tries){
+    const diff=a.run.res.map(x=>cmod(x,d.q));
+    now='<p>Aktuell: s\' = '+list(a.run.s)+'</p><p>b − A·s\' = '+list(diff)+'</p><p>Grösse des Fehlers: '+size(dot(diff,diff))+'</p>'+
+      '<p>Bester bisher: s\' = <b>'+list(a.best.s)+'</b>, Grösse '+size(a.best.sq)+'</p>'+
+      '<p>v − ⟨u, s\'⟩ ≡ '+mod(d.v-dot(d.u,a.best.s),d.q)+' → Bit '+(readBit(a.best.s)??'?')+'</p>';
+  }
+  if(a.done){
+    const bit=readBit(a.best.s),same=a.best.s.every((x,i)=>x===a.secret[i]);
+    success=bit===a.bit;
+    res='<span class="'+(success?'badc':'good')+'">'+(bit===null?'Eve kann das Bit nicht bestimmen.':'Eve liest Bit '+bit+(success?' – richtig.':' – falsch, Bob hat '+a.bit+' gesendet.'))+'</span> '+
+      (same?'Das beste s\' ist Alices Secret.':'Das beste s\' ist nicht Alices s = '+list(a.secret)+'.');
+  }
+  box.querySelector('.now').innerHTML=now;
+  box.querySelector('.result').innerHTML=res;
+  const running=!!a.timer;
+  $('#eveRun').textContent=running?'⏸ Pause':'▶ Start';
+  $('#eveRun').disabled=$('#eveStep').disabled=a.done;
+  drawGrid(); showEveTip();
+}
+// the tooltip of a field: the candidate s' (in a block the best one) and its error
+function showEveTip(){
+  const tip=$('#eveTip'),a=eve;
+  if(!a||!a.hover){tip.style.display='none';return;}
+  const {cell,x,y}=a.hover,d=a.d,visited=a.cells[cell]>=0;
+  // number of the candidate: the best one tried in this field, otherwise the field's own one
+  let k=visited?a.bestTry[cell]:a.single?cell:Math.ceil(cell*a.total/a.cells.length);
+  const s=Array.from({length:d.m},()=>{const digit=k%d.q;k=Math.floor(k/d.q);return digit;});
+  const diff=d.b.map((b,i)=>cmod(b-dot(d.A[i],s),d.q));
+  const lines=['s\' = '+list(s),'b − A·s\' = '+list(diff),'Grösse des Fehlers: '+Math.sqrt(dot(diff,diff)).toFixed(2)];
+  if(!a.single) lines.unshift(visited?'Bester Kandidat in diesem Feld:':'Erster Kandidat in diesem Feld:');
+  if(!visited) lines.push('(noch nicht geprüft)');
+  tip.textContent=lines.join('\n'); tip.style.display='block';
+  const box=tip.parentElement;
+  tip.style.left=Math.max(0,Math.min(x+14,box.clientWidth-tip.offsetWidth))+'px';
+  tip.style.top=(y+14+tip.offsetHeight>box.clientHeight?y-tip.offsetHeight-8:y+14)+'px';
+}
+function drawGrid(){
+  const a=eve,cv=$('.attack canvas'),dpr=window.devicePixelRatio||1;
+  const W=cv.clientWidth,H=cv.clientHeight; if(!W||!H) return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const rows=Math.ceil(a.cells.length/a.cols),size=Math.min(W/a.cols,H/rows),x0=(W-size*a.cols)/2,gap=size>4?1:0;
+  const line=css('--line'),acc=css('--acc');
+  a.geo={size,x0};
+  const at=i=>[x0+(i%a.cols)*size,Math.floor(i/a.cols)*size];
+  for(let i=0;i<a.cells.length;i++){
+    const c=a.cells[i],[x,y]=at(i);
+    g.globalAlpha=1; g.fillStyle=line;
+    if(c>=0){g.fillStyle=acc;g.globalAlpha=1-0.88*Math.min(1,Math.sqrt(c/a.d.n)/(a.d.q/3.5));}
+    g.fillRect(x,y,size-gap,size-gap);
+  }
+  g.globalAlpha=1;
+  const frame=(i,color)=>{const [x,y]=at(i),s=Math.max(size,6),o=(s-size)/2;g.strokeStyle=color;g.lineWidth=2.5;g.strokeRect(x-o,y-o,s-gap,s-gap);};
+  if(a.tries&&!a.done) frame(a.at,css('--sec'));
+  if(a.best) frame(a.best.cell,css('--ok'));
+}
+function eveStop(){ if(eve&&eve.timer){cancelAnimationFrame(eve.timer);eve.timer=null;} }
+// full speed: search for a few milliseconds per frame, then redraw
+function eveFrame(){
+  const end=performance.now()+12;
+  for(let i=1;!eve.done&&i<=400000;i++){eveTry();if(i%512===0&&performance.now()>end)break;}
+  eve.timer=eve.done?null:requestAnimationFrame(eveFrame);
+  eveRender();
+}
+$('#openEve').addEventListener('click',()=>{$('#eveDlg').showModal();eveReset();});
+// the close event arrives late, the popup may already be open again
+$('#eveDlg').addEventListener('close',()=>{if(!$('#eveDlg').open) eveStop();});
+$('.gridcol canvas').addEventListener('pointermove',e=>{
+  if(!eve||!eve.geo) return;
+  const c=e.currentTarget,{size,x0}=eve.geo;
+  const col=Math.floor((e.offsetX-x0)/size),cell=Math.floor(e.offsetY/size)*eve.cols+col;
+  const inside=col>=0&&col<eve.cols&&cell>=0&&cell<eve.cells.length;
+  eve.hover=inside?{cell,x:c.offsetLeft+e.offsetX,y:c.offsetTop+e.offsetY}:null;
+  showEveTip();
+});
+$('.gridcol canvas').addEventListener('pointerleave',()=>{if(eve){eve.hover=null;showEveTip();}});
+$('#eveRun').addEventListener('click',()=>{
+  if(eve.timer) eveStop();
+  else eve.timer=requestAnimationFrame(eveFrame);
+  eveRender();
+});
+$('#eveStep').addEventListener('click',()=>{eveStop();eveTry();eveRender();});
+$('#eveReset').addEventListener('click',eveReset);
+addEventListener('resize',()=>{if($('#eveDlg').open) eveRender();});
+
+// overlays
+$('#openLat').addEventListener('click',()=>{$('#latDlg').showModal();draw();});
+$('#openEq').addEventListener('click',()=>$('#eqDlg').showModal());
+$('#errBtn').addEventListener('click',()=>$('#errDlg').showModal());
+$('#dec').addEventListener('click',e=>{if(e.target.closest('#whyBtn')) $('#whyDlg').showModal();});
+$$('dialog').forEach(d=>{
+  d.querySelector('.close').addEventListener('click',()=>d.close());
+  // a press on the backdrop closes the overlay
+  d.addEventListener('pointerdown',e=>{
+    const r=d.getBoundingClientRect();
+    if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)) d.close();
+  });
+});
+
+// scale the three columns so that a landscape screen shows everything without scrolling
+function fit(){
+  const W=innerWidth,H=innerHeight,on=W>=1000&&W/H>=4/3,z=Math.min(W/1600,H/900),page=$('.page');
+  page.classList.toggle('fit',on); document.body.classList.toggle('fit',on);
+  Object.assign(page.style,on?{zoom:z,width:W/z+'px',height:H/z+'px'}:{zoom:'',width:'',height:''});
+}
+addEventListener('resize',()=>{fit();fitKeys();});
+
+fit();
+loadPreset(0);
+})();
+</script>
+</body>
+</html>

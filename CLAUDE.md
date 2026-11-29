@@ -15,6 +15,14 @@ make clean                                   # out/ leeren
 
 Fehler stehen im Log unter `out/<lecture>/build/<kind>/<kind>.log`.
 
+## Headless Chromium (HTML-Tools testen)
+
+Chromium im Headless-Modus immer mit `--password-store=basic` starten, auch in Testskripten. Sonst erscheinen Keychain-Popups.
+
+```
+chromium --headless --password-store=basic --screenshot=<datei>.png file://<pfad>
+```
+
 ## Struktur
 
 - `lectures/<lecture>/{handout,presentation}/<kind>.tex` mit Inhalten in `content/*.tex`

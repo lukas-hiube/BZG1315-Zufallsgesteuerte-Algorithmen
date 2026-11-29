@@ -1,0 +1,18 @@
+\chapter*{Glossar}
+\addcontentsline{toc}{chapter}{Glossar}
+\markboth{Glossar}{Glossar}
+
+\begin{description}
+    \item[FrodoKEM] Ein KEM, das auf reinem LWE ohne Ring- oder Modulstruktur beruht. Es kommt dadurch mit weniger Annahmen aus als Kyber, hat aber deutlich grössere Schlüssel und Chiffretexte.
+    \item[Fujisaki-Okamoto-Transformation] Verfahren, das aus einer IND-CPA-sicheren Verschlüsselung ein IND-CCA2-sicheres KEM macht.
+    \item[KEM] \textit{Key Encapsulation Mechanism}: Public-Key-Verfahren, das ein gemeinsames Geheimnis erzeugt und verschlüsselt überträgt, z.B. als Schlüssel für eine symmetrische Verschlüsselung.
+    \item[Leftover Hash Lemma] Aussage aus der Wahrscheinlichkeitstheorie: Eine zufällige Auswahl aus genügend vielen zufälligen Werten ergibt beim Summieren ein praktisch gleichverteiltes Ergebnis.
+    \item[LWE] \textit{Learning with Errors}: Das Problem, ein geheimes $\mathbf{s}$ aus linearen Gleichungen mit kleinen Fehlern zu berechnen.
+    \item[Module-LWE (MLWE)] Variante von LWE, die mit kleinen Matrizen und Vektoren aus Polynomen rechnet.
+    \item[ML-KEM] \textit{Module-Lattice-Based Key-Encapsulation Mechanism}: Der vom NIST standardisierte, auf Kyber basierende KEM.
+    \item[NIST] \textit{National Institute of Standards and Technology}: US-Behörde, die unter anderem kryptografische Verfahren standardisiert.
+    \item[$\tilde{O}$-Notation] Wie die $O$-Notation, aber logarithmische Faktoren werden weggelassen. So ist z.B. $m^2 \log^2 m$ in $\tilde{O}(m^2)$.
+    \item[PKE] \textit{Public-Key Encryption}: Verschlüsselung mit dem Public Key, Entschlüsselung mit dem Private Key.
+    \item[Ring-LWE] Variante von LWE, die mit einzelnen Polynomen aus einem Ring statt mit Matrizen rechnet.
+    \item[SVP] \textit{Shortest Vector Problem}: Das Problem, in einem Gitter einen kürzesten Vektor ungleich null zu finden.
+\end{description}

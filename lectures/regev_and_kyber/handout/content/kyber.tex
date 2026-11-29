@@ -1,0 +1,75 @@
+\chapter{Kyber}\label{ch:kyber}
+
+Das NIST rief 2016 zur Einreichung quanten-resistenter Public-Key-Verfahren auf (Frist: November 2017). Kyber wurde zur Standardisierung ausgewählt und 2024 als \textit{Module-Lattice-Based Key-Encapsulation Mechanism} (ML-KEM) veröffentlicht. Die folgenden Angaben beziehen sich auf Kyber.
+
+\section{Parameter und Grössen}
+Kyber funktioniert wie Baby-Kyber, verwendet aber grössere Parameter ($n = 256$, $q = 3329$) und komprimiert den Chiffretext. $\eta_1$ und $\eta_2$ legen fest, wie gross die kleinen Koeffizienten sein können, $d_u$ und $d_v$, wie stark $\mathbf{u}$ und $v$ komprimiert werden. $\delta$ ist die Wahrscheinlichkeit, dass die Entschlüsselung ein falsches Ergebnis liefert.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lccccccc}
+        \toprule
+        Variante & $k$ & $\eta_1$ & $\eta_2$ & $d_u$ & $d_v$ & $\delta$ & Sicherheit wie \\
+        \midrule
+        Kyber512 & 2 & 3 & 2 & 10 & 4 & $2^{-139}$ & AES-128 \\
+        Kyber768 & 3 & 2 & 2 & 10 & 4 & $2^{-164}$ & AES-192 \\
+        Kyber1024 & 4 & 2 & 2 & 11 & 5 & $2^{-174}$ & AES-256 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Parametersätze von Kyber}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lrrr}
+        \toprule
+        Verfahren & Public Key & Private Key & Chiffretext \\
+        \midrule
+        Kyber512 & 800 & 1632 & 768 \\
+        Kyber768 & 1184 & 2400 & 1088 \\
+        Kyber1024 & 1568 & 3168 & 1568 \\
+        RSA3072 (Sicherheit wie AES-128) & 384 & 384 & 384 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Grössen in Byte}
+\end{table}
+
+Die Schlüssel sind grösser als bei RSA, aber in derselben Grössenordnung. Da sich die Varianten vor allem in $k$ unterscheiden, kann fast derselbe Code für alle verwendet werden.
+
+\section{Vom Verschlüsselungsverfahren zum KEM}
+Das beschriebene Verschlüsselungsverfahren (PKE) ist nur IND-CPA-sicher. Kyber ist deshalb ein \textbf{Key Encapsulation Mechanism} (KEM), der IND-CCA2-sicher ist. Er verschlüsselt keine frei wählbare Nachricht, sondern erzeugt ein gemeinsames Geheimnis $K$, z.B. als Schlüssel für eine symmetrische Verschlüsselung:
+\begin{description}
+    \item[KeyGen()] liefert den Public Key $pk$ und den Private Key $sk$.
+    \item[Encaps($pk$)] liefert das Geheimnis $K$ und einen Chiffretext $c$.
+    \item[Decaps($sk$, $c$)] liefert das Geheimnis $K$.
+\end{description}
+
+Die Sicherheitsbegriffe beschreiben ein Spiel: Angreifer wählen zwei Nachrichten, erhalten den Chiffretext einer davon (die \textit{Aufgabe}) und müssen erraten, welche verschlüsselt wurde. Ein Verfahren ist sicher, wenn sie das nicht wesentlich besser können als durch Raten. IND steht für \textit{Indistinguishability} (Ununterscheidbarkeit), CPA für \textit{Chosen-Plaintext Attack} und CCA für \textit{Chosen-Ciphertext Attack}. Tabelle~\ref{tab:ind} zeigt, was die Angreifer jeweils dürfen.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lccc}
+        \toprule
+        & & \multicolumn{2}{c}{Entschlüsseln lassen} \\
+        \cmidrule(l){3-4}
+        Begriff & Verschlüsseln & vor der Aufgabe & nach der Aufgabe \\
+        \midrule
+        IND-CPA & ja & nein & nein \\
+        IND-CCA1 & ja & ja & nein \\
+        IND-CCA2 & ja & ja & ja, ausser die Aufgabe \\
+        \bottomrule
+    \end{tabular}
+    \caption{Was Angreifer bei den Sicherheitsbegriffen dürfen}\label{tab:ind}
+\end{table}
+
+Von oben nach unten wird die Sicherheit stärker. Das Verfahren von Regev ist z.B. nicht IND-CCA2-sicher: Verändert man $v$ in der Aufgabe leicht und lässt das Ergebnis entschlüsseln, erhält man dasselbe Bit. Bei einem KEM geht es im Spiel darum, das echte Geheimnis $K$ von einem zufälligen Wert zu unterscheiden.
+
+Die Umwandlung erfolgt mit einer Variante der \textbf{Fujisaki-Okamoto-Transformation}. Vereinfacht ($H$ steht für Hashfunktionen):
+\begin{enumerate}
+    \item \textbf{Encaps:} Wähle eine zufällige Nachricht $m$. Berechne $(K', \rho) = H(m, pk)$ und verschlüssle $m$, wobei $\mathbf{r}, \mathbf{e}_1, e_2$ vollständig aus dem Seed $\rho$ erzeugt werden. Das Geheimnis $K$ wird aus $K'$ und $c$ abgeleitet.
+    \item \textbf{Decaps:} Entschlüssle $c$ zu $m'$, berechne $(K', \rho')$ gleich und \emph{verschlüssle $m'$ erneut}. Stimmt das Ergebnis mit $c$ überein, wird $K$ wie oben abgeleitet. Sonst entsteht $K$ aus einem geheimen Wert in $sk$ und $c$.
+\end{enumerate}
+Ein selbst konstruierter Chiffretext passt praktisch nie zum Zufall, der sich aus seiner Nachricht ergibt. Ein Angreifer erfährt deshalb nichts Nützliches.
+
+\section{Sicherheit}
+Aus dem Public Key das Secret zu berechnen ist eine Instanz des Module-LWE-Problems, und auch der Chiffretext ist eine solche Instanz. MLWE wiederum ist mit dem Gitterproblem SVP verbunden: Ein Angriff sollte so schwer sein wie das Lösen einer grossen SVP-Instanz, auch für Quantencomputer. Offen ist, ob die zusätzliche Struktur der Modulgitter bessere Angriffe ermöglicht. Ausserdem dürfen Angreifer nichts über das Secret lernen, indem sie gezielt Chiffretexte erzeugen, die zu Entschlüsselungsfehlern führen.

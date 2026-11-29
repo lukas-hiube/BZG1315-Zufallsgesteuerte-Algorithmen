@@ -1,0 +1,26 @@
+% Der Ring Z_17 mit den beiden Entscheidungsbereichen beim Entschlüsseln.
+% Verwendet von Handout und Präsentation (tikz muss geladen sein).
+%   \decodering[<scale>]{<markierte Werte, kommagetrennt>}
+% Blau: näher bei 0 -> Bit 0, Orange: näher bei 9 -> Bit 1.
+\newcommand{\decodering}[2][1]{%
+    \begin{tikzpicture}[scale=#1, every node/.style={transform shape}]
+        \def\ringstep{21.1765}% 360/17
+        \foreach \k in {0,...,16} {
+            % Bit 1 genau für die Reste 5..12
+            \pgfmathtruncatemacro{\isone}{(\k>=5 && \k<=12) ? 1 : 0}
+            \ifnum\isone=1
+                \node[circle, draw=orange!80!black, fill=orange!20, minimum size=7mm, inner sep=0pt, font=\small]
+                    at ({90-\k*\ringstep}:2.6) {$\k$};
+            \else
+                \node[circle, draw=blue!70!black, fill=blue!12, minimum size=7mm, inner sep=0pt, font=\small]
+                    at ({90-\k*\ringstep}:2.6) {$\k$};
+            \fi
+        }
+        \foreach \m in {#2} {
+            \draw[very thick] ({90-\m*\ringstep}:2.6) circle (4.7mm);
+        }
+        \node[align=center, font=\small] at (0,0)
+            {\textcolor{blue!70!black}{näher bei $0$: Bit 0}\\[0.4em]
+             \textcolor{orange!80!black}{näher bei $9$: Bit 1}};
+    \end{tikzpicture}%
+}

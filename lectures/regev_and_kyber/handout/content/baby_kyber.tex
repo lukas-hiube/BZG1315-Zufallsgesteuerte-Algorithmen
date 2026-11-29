@@ -1,0 +1,144 @@
+\chapter{Baby-Kyber}\label{ch:baby_kyber}
+
+\textit{Baby-Kyber} ist eine verkleinerte Version der Verschlüsselung, die Kyber zugrunde liegt: gleicher Aufbau, aber so kleine Parameter, dass man von Hand rechnen kann.
+
+\section{Von LWE zu Module-LWE}\label{sec:module_lwe}
+Kyber rechnet statt mit einzelnen Zahlen mit Polynomen aus dem Ring $R_q = \mathbb{Z}_q[x]/(x^n + 1)$. Addiert wird koeffizientenweise modulo $q$, nach dem Multiplizieren ersetzt man zusätzlich $x^n$ durch $-1$. Beispiel mit $q = 17$ und $n = 4$:
+\[
+    (x^3 + 2x)(x^2 + 3) = x^5 + 5x^3 + 6x = -x + 5x^3 + 6x = 5x^3 + 5x.
+\]
+Eine Gleichung $b = a \cdot s + e$ in $R_q$ fasst $n$ LWE-Gleichungen zusammen, denn $a \cdot s$ entspricht dem Matrix-Vektor-Produkt
+\[
+    \begin{pmatrix}
+        a_0 & -a_3 & -a_2 & -a_1 \\
+        a_1 & a_0  & -a_3 & -a_2 \\
+        a_2 & a_1  & a_0  & -a_3 \\
+        a_3 & a_2  & a_1  & a_0
+    \end{pmatrix}
+    \begin{pmatrix} s_0 \\ s_1 \\ s_2 \\ s_3 \end{pmatrix}.
+\]
+Statt $n^2$ Zahlen müssen nur die $n$ Koeffizienten von $a$ gespeichert werden.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{llll}
+        \toprule
+        & LWE & Ring-LWE & Module-LWE \\
+        \midrule
+        $\mathbf{A}$ & $\mathbb{Z}_q^{n \times m}$ & $R_q$ & $R_q^{k \times k}$ \\
+        $\mathbf{s}$ & $\mathbb{Z}_q^{m}$ & $R_q$ & $R_q^{k}$ \\
+        $\mathbf{b}, \mathbf{e}$ & $\mathbb{Z}_q^{n}$ & $R_q$ & $R_q^{k}$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Die Varianten von LWE}
+\end{table}
+
+Ring-LWE (2010) ist kompakt, bietet durch die zusätzliche Struktur aber möglicherweise mehr Angriffsfläche. Module-LWE (2012) arbeitet mit kleinen Matrizen aus Polynomen und erlaubt bessere Abwägungen zwischen Geschwindigkeit, Grösse und Sicherheit.
+
+\section{Key Generation}
+Baby-Kyber verwendet $q = 17$, $n = 4$ und $k = 2$ Polynome pro Vektor. \enquote{Kleine} Polynome haben hier Koeffizienten aus $\{-1, 0, 1\}$.
+
+Man wählt $\mathbf{A} \in R_q^{k \times k}$ zufällig sowie kleine $\mathbf{s}, \mathbf{e} \in R_q^{k}$ und berechnet $\mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e}$. Der Private Key ist $\mathbf{s}$, der Public Key $(\mathbf{A}, \mathbf{b})$. Im Beispiel sind
+\[
+    \mathbf{s} = \begin{pmatrix} -x^3 - x^2 + x \\ -x^3 - x \end{pmatrix},
+    \qquad
+    \mathbf{e} = \begin{pmatrix} x^2 \\ x^2 - x \end{pmatrix},
+\]
+\[
+    \mathbf{A} = \begin{pmatrix}
+        6x^3 + 16x^2 + 16x + 11 & 9x^3 + 4x^2 + 6x + 3 \\
+        5x^3 + 3x^2 + 10x + 1 & 6x^3 + x^2 + 9x + 15
+    \end{pmatrix}.
+\]
+Eine einzelne Multiplikation, $A_{11} \cdot s_1$, sieht so aus (mit $x^4 = -1$ und Koeffizienten modulo $17$):
+\begin{align*}
+    &(6x^3 + 16x^2 + 16x + 11)(-x^3 - x^2 + x) \\
+        &\qquad= -6x^6 - 22x^5 - 26x^4 - 11x^3 + 5x^2 + 11x \\
+        &\qquad= -11x^3 + 11x^2 + 33x + 26 \\
+        &\qquad= 6x^3 + 11x^2 + 16x + 9.
+\end{align*}
+Nach demselben Muster erhält man
+\[
+    \mathbf{b} = \begin{pmatrix} 16x^3 + 15x^2 + 7 \\ 10x^3 + 12x^2 + 11x + 6 \end{pmatrix}.
+\]
+
+\section{Encrypt}\label{sec:baby_encrypt}
+Die Bits der Nachricht werden zu Koeffizienten eines Polynoms: $11 = 1011_2$ wird zu $\mu = x^3 + x + 1$. Skaliert wird mit $\lceil q/2 \rfloor = 9$ (gerundet), damit sich die beiden Werte $0$ und $9$ deutlich unterscheiden.
+
+Für jede Verschlüsselung wählt man neue kleine Zufallswerte $\mathbf{r}, \mathbf{e}_1 \in R_q^{k}$ und $e_2 \in R_q$ und berechnet den Chiffretext $(\mathbf{u}, v)$:
+\[
+    \mathbf{u} = \mathbf{A}^T \mathbf{r} + \mathbf{e}_1,
+    \qquad
+    v = \mathbf{b}^T \mathbf{r} + e_2 + \lceil q/2 \rfloor \mu.
+\]
+Mit
+\[
+    \mathbf{r} = \begin{pmatrix} -x^3 + x^2 \\ x^3 + x^2 - 1 \end{pmatrix},
+    \quad
+    \mathbf{e}_1 = \begin{pmatrix} x^2 + x \\ x^2 \end{pmatrix},
+    \quad
+    e_2 = -x^3 - x^2
+\]
+ergibt sich
+\[
+    \mathbf{u} = \begin{pmatrix} 11x^3 + 11x^2 + 10x + 3 \\ 4x^3 + 4x^2 + 13x + 11 \end{pmatrix},
+\]
+\[
+    v = (7x^2 + 7) + (-x^3 - x^2) + (9x^3 + 9x + 9) = 8x^3 + 6x^2 + 9x + 16.
+\]
+Die Beispielwerte stammen von RedRocket. Dort steht $v = 7x^3 + 6x^2 + 8x + 15$, was sich ergibt, wenn mit $8$ statt mit $9$ skaliert wird.
+
+\section{Decrypt}
+Man berechnet $w = v - \mathbf{s}^T \mathbf{u}$ und rundet jeden Koeffizienten: näher bei $0$ ergibt das Bit $0$, näher bei $9$ das Bit $1$. Hier ist $\mathbf{s}^T \mathbf{u} = 9x^2 + x + 10$ und damit
+\[
+    w = 8x^3 + 14x^2 + 8x + 6.
+\]
+
+\begin{figure}[H]
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \decodering[0.75]{8,14,6}
+    \end{minipage}\hfill
+    \begin{minipage}{0.52\textwidth}
+        \centering
+        \begin{tabular}{lrrrr}
+            \toprule
+            Koeffizient von & $x^3$ & $x^2$ & $x$ & $1$ \\
+            \midrule
+            $w$ & $8$ & $14$ & $8$ & $6$ \\
+            Abstand zu $0$ & $8$ & $3$ & $8$ & $6$ \\
+            Abstand zu $9$ & $1$ & $5$ & $1$ & $3$ \\
+            Bit & $1$ & $0$ & $1$ & $1$ \\
+            \bottomrule
+        \end{tabular}
+    \end{minipage}
+    \caption{Dekodierung: Die Bits $1011_2$ ergeben wieder die Nachricht $11$}
+\end{figure}
+
+\section{Warum funktioniert das?}
+Setzt man $\mathbf{b}$, $\mathbf{u}$ und $v$ ein, hebt sich der grosse Anteil $\mathbf{s}^T \mathbf{A}^T \mathbf{r}$ weg:
+\begin{align*}
+    w &= (\mathbf{A}\mathbf{s} + \mathbf{e})^T \mathbf{r} + e_2 + \lceil q/2 \rfloor \mu - \mathbf{s}^T (\mathbf{A}^T \mathbf{r} + \mathbf{e}_1) \\
+      &= \lceil q/2 \rfloor \mu + \underbrace{\mathbf{e}^T \mathbf{r} + e_2 - \mathbf{s}^T \mathbf{e}_1}_{\text{Gesamtfehler } E}.
+\end{align*}
+$E$ besteht nur aus Produkten und Summen kleiner Polynome. Deshalb müssen auch $\mathbf{s}$ und $\mathbf{r}$ klein sein. Im Beispiel ist $E = -x^3 - 3x^2 - x - 3$. Bei $q = 17$ ist die Entschlüsselung garantiert korrekt, wenn jeder Koeffizient von $E$ höchstens den Betrag $3$ hat. Bei so kleinem $q$ ist das nicht immer erfüllt.
+
+\section{Vergleich mit dem Verfahren von Regev}
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lll}
+        \toprule
+        & Regev & Baby-Kyber \\
+        \midrule
+        Grundproblem & LWE & Module-LWE \\
+        $\mathbf{A}$ & viele Gleichungen ($n \gg m$) & $k \times k$ Polynome \\
+        Secret $\mathbf{s}$ & gleichverteilt & klein \\
+        Zufall $\mathbf{r}$ & Auswahl aus $\{0, 1\}^n$ & kleine Polynome \\
+        $\mathbf{u}$ & $\mathbf{A}^T \mathbf{r}$ & $\mathbf{A}^T \mathbf{r} + \mathbf{e}_1$ \\
+        $v$ & $\mathbf{b}^T \mathbf{r} + \lfloor q/2 \rfloor \mu$ & $\mathbf{b}^T \mathbf{r} + e_2 + \lceil q/2 \rfloor \mu$ \\
+        Bit pro Chiffretext & $1$ & $n$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Regev und Baby-Kyber im Vergleich}
+\end{table}
+Die zusätzlichen Fehler sind nötig, weil $\mathbf{A}$ quadratisch ist: Aus $\mathbf{u} = \mathbf{A}^T \mathbf{r}$ ohne $\mathbf{e}_1$ könnte ein Angreifer $\mathbf{r}$ mit dem Gauss-Algorithmus berechnen (falls $\mathbf{A}$ invertierbar ist) und die Nachricht lesen. Mit den Fehlern ist auch der Chiffretext eine LWE-Instanz.

@@ -1,0 +1,52 @@
+\chapter{Das Verfahren von Regev}\label{ch:regev}
+
+Im ersten Vortrag haben wir das Problem \textit{Learning with Errors} (LWE) kennengelernt: Aus einer zufälligen Matrize $\mathbf{A}$ und $\mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e} \bmod q$ soll das geheime $\mathbf{s}$ berechnet werden. Wegen des kleinen Fehlers $\mathbf{e}$ gilt das als schwer, auch für Quantencomputer. Dieses Dokument zeigt, wie daraus eine Verschlüsselung wird: zuerst mit dem Verfahren von Regev, danach mit Kyber.
+
+\section{Der Algorithmus}
+Oded Regev stellte 2005 mit dem LWE-Problem auch das erste darauf basierende Public-Key-Verfahren vor. Es verschlüsselt ein einzelnes Bit $\mu$, längere Nachrichten werden Bit für Bit verschlüsselt. Wie im ersten Vortrag ist $m$ die Anzahl Unbekannte und $n$ die Anzahl Gleichungen.
+
+\begin{description}
+    \item[Key Generation:] Wähle $\mathbf{A} \in \mathbb{Z}_q^{n \times m}$ und das Secret $\mathbf{s} \in \mathbb{Z}_q^{m}$ gleichverteilt zufällig und einen kleinen Fehler $\mathbf{e} \in \mathbb{Z}_q^{n}$. Berechne $\mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e}$. Der Private Key ist $\mathbf{s}$, der Public Key $(\mathbf{A}, \mathbf{b})$.
+    \item[Encrypt:] Wähle zufällig einige Gleichungen aus, beschrieben durch $\mathbf{r} \in \{0,1\}^n$, und summiere sie:
+    \[
+        \mathbf{u} = \mathbf{A}^T \mathbf{r},
+        \qquad
+        v = \mathbf{b}^T \mathbf{r} + \mu \cdot \lfloor q/2 \rfloor.
+    \]
+    \item[Decrypt:] Berechne $w = v - \mathbf{s}^T \mathbf{u}$. Liegt $w$ im Ring näher bei $0$ als bei $\lfloor q/2 \rfloor$, ist $\mu = 0$, sonst $\mu = 1$.
+\end{description}
+
+\section{Korrektheit und Beispiel}
+Beim Entschlüsseln hebt sich das Secret weg:
+\[
+    w = (\mathbf{A}\mathbf{s} + \mathbf{e})^T \mathbf{r} + \mu \lfloor q/2 \rfloor - \mathbf{s}^T \mathbf{A}^T \mathbf{r}
+      = \mu \lfloor q/2 \rfloor + \mathbf{e}^T \mathbf{r}.
+\]
+Übrig bleiben die Nachricht und die Summe $\mathbf{e}^T \mathbf{r}$ der ausgewählten Fehler. Solange ihr Betrag kleiner als etwa $q/4$ ist, wird das Bit richtig erkannt.
+
+\paragraph{Beispiel} mit $q = 17$, $\mathbf{s} = (3, 5)^T$, $\mathbf{e} = (1, 1, 0)^T$ und
+\[
+    \mathbf{A} = \begin{pmatrix} 9 & 8 \\ 7 & 11 \\ 6 & 9 \end{pmatrix},
+    \qquad
+    \mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e} = (0, 9, 12)^T \bmod 17.
+\]
+Verschlüsselt wird $\mu = 1$ mit allen drei Gleichungen, also $\mathbf{r} = (1,1,1)^T$:
+\begin{align*}
+    \mathbf{u} &= (9, 8) + (7, 11) + (6, 9) = (5, 11) \bmod 17, \\
+    v &= 0 + 9 + 12 + 8 = 12 \bmod 17, \\
+    w &= v - \mathbf{s}^T \mathbf{u} = 12 - (3 \cdot 5 + 5 \cdot 11) = 12 - 2 = 10 \bmod 17.
+\end{align*}
+$10$ liegt näher bei $8$ als bei $0$, also ist $\mu = 1$. Die Abweichung $10 - 8 = 2$ ist die Fehlersumme.
+
+\section{Parameter und Sicherheit}
+Ist der Fehler \textbf{zu klein}, lässt sich $\mathbf{s}$ mit dem Gauss-Algorithmus berechnen. Ist er \textbf{zu gross}, werden Bits falsch entschlüsselt. Üblich sind eine Primzahl $q$ zwischen $m^2$ und $2m^2$ und $n = 1.1 \cdot m \log q$ Gleichungen. Die Fehler sind gerundete, normalverteilte Zufallszahlen mit Standardabweichung $\alpha q$, wobei $\alpha = 1 / (\sqrt{m} \log^2 m)$.
+
+Die Sicherheit beruht darauf, dass LWE schwer ist. Dann sieht der Public Key für Angreifer wie Zufall aus. Bei einem zufälligen Public Key wirkt auch der Chiffretext zufällig, weil es viel mehr Gleichungen als Unbekannte gibt (\textit{Leftover Hash Lemma}). Er verrät also nichts über $\mu$.
+
+Regev hat gezeigt: Wer LWE effizient löst, kann mit einem Quantencomputer auch bestimmte Gitterprobleme effizient lösen, selbst im schlechtesten Fall. Man vermutet, dass das nicht möglich ist. Gegen \textit{Chosen-Ciphertext-Angriffe} ist das Verfahren allerdings nicht geschützt.
+
+\section{Der Nachteil: die Grösse}\label{sec:regev_size}
+Der Public Key umfasst $\tilde{O}(m^2)$ Bit, und \emph{jedes einzelne} Klartextbit braucht $\tilde{O}(m)$ Bit Chiffretext. Verfahren auf reinem LWE wie FrodoKEM haben etwa 15-mal höhere Kommunikationskosten als solche auf den strukturierten Varianten Ring-LWE oder Module-LWE. Genau hier setzt Kyber an.
+
+\paragraph{LWE Tool.} Das Verfahren von Regev lässt sich interaktiv ausprobieren:
+\url{https://lukas-hiube.github.io/BZG1315-Zufallsgesteuerte-Algorithmen/lwe_tool.html}

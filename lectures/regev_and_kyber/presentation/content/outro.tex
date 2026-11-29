@@ -1,0 +1,42 @@
+\begin{frame}{Zusammenfassung}
+    \begin{itemize}
+        \item \textbf{Regev:} einfach, auf LWE aufgebaut, aber sehr gross
+        \item \textbf{Module-LWE:} Polynome statt Zahlen $\rightarrow$ viel kompakter
+        \item \textbf{Kyber:} $\mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e}$, \;
+              $\mathbf{u} = \mathbf{A}^T\mathbf{r} + \mathbf{e}_1$, \;
+              $v = \mathbf{b}^T\mathbf{r} + e_2 + \lceil q/2 \rfloor \mu$
+        \item \textbf{Decrypt:} $v - \mathbf{s}^T\mathbf{u}$ runden
+        \item Als \textbf{ML-KEM} standardisiert
+    \end{itemize}
+    \note{
+        Von Punkten im Gitter bis zum standardisierten Verfahren.
+    }
+\end{frame}
+
+\begin{frame}{Ausblick}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \textbf{Weitere gitterbasierte Verfahren}
+            \begin{itemize}
+                \item \textbf{Dilithium} (ML-DSA): Signaturen
+                \item \textbf{Falcon} (FN-DSA): Signaturen
+                \item \textbf{FrodoKEM:} KEM auf reinem LWE
+                \item \textbf{Homomorphe Verschlüsselung:} Rechnen auf Chiffretexten
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Bereits im Einsatz}
+            \begin{itemize}
+                \item \textbf{TLS:} X25519 + ML-KEM, z.B. in Chrome und Firefox
+                \item \textbf{Signal:} PQXDH
+                \item \textbf{iMessage:} PQ3
+                \item \textbf{OpenSSH:} ML-KEM + X25519
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \note{
+        Im Einsatz meist hybrid: klassisches und Post-Quanten-Verfahren kombiniert.\newline
+        \newline
+        Dilithium baut wie Kyber auf Modulgittern auf. Falcon nutzt NTRU-Gitter.
+    }
+\end{frame}

@@ -1,0 +1,98 @@
+\begin{frame}{Das Problem mit Regev: die Grösse}
+    Bei $m$ Unbekannten:
+    \begin{center}
+        \begin{tabular}{lr}
+            \toprule
+            Public Key $(\mathbf{A}, \mathbf{b})$ & $\tilde{O}(m^2)$ Bit \\
+            Chiffretext \textbf{pro Klartextbit} & $\tilde{O}(m)$ Bit \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    \begin{itemize}
+        \item Jede Zahl in $\mathbf{A}$ ist unabhängig
+        \item Pro Chiffretext wird nur \textbf{ein Bit} übertragen
+        \item Reines LWE: ca. \textbf{15-mal} höhere Kommunikationskosten als strukturierte Varianten
+        \item \textbf{Idee:} dem Problem mehr \textbf{Struktur} geben
+    \end{itemize}
+    \note{
+        $\tilde{O}$: wie $O$, aber logarithmische Faktoren werden ignoriert.\newline
+        \newline
+        Ein Verfahren auf reinem LWE, das für die Praxis gedacht ist, ist FrodoKEM. Der Faktor 15 stammt aus dem Fraunhofer-Blog.
+    }
+\end{frame}
+
+\begin{frame}{Rechnen mit Polynomen: der Ring $R_q$}
+    \[
+        R_q = \mathbb{Z}_q[x] / (x^n + 1)
+    \]
+    \begin{itemize}
+        \item Polynome vom Grad $< n$ mit Koeffizienten in $\mathbb{Z}_q$
+        \item Koeffizienten werden modulo $q$ gerechnet
+        \item Grad wird mit $x^n = -1$ reduziert
+    \end{itemize}
+    \begin{exampleblock}{Beispiel in $R_{17}$ mit $n = 4$}
+        \vspace{-0.8em}
+        \begin{align*}
+            (x^3 + 2x)(x^2 + 3) &= x^5 + 5x^3 + 6x \\
+                                &= -x + 5x^3 + 6x = 5x^3 + 5x
+        \end{align*}
+    \end{exampleblock}
+    \note{
+        Analogie: $\mathbb{Z}_q$ ist eine Uhr für Zahlen. $x^n + 1$ ist die ``Uhr'' für den Grad.\newline
+        \newline
+        $x^4 = -1$, also $x^5 = x^4 \cdot x = -x$.\newline
+        \newline
+        Es ist wieder ein Ring: addieren, subtrahieren, multiplizieren funktioniert wie gewohnt.
+    }
+\end{frame}
+
+\begin{frame}{Ein Polynom ersetzt viele Gleichungen}
+    $a \cdot s$ in $R_q$ entspricht einem Matrix-Vektor-Produkt:
+    \[
+        \underbrace{\begin{pmatrix}
+            a_0 & -a_3 & -a_2 & -a_1 \\
+            a_1 & a_0  & -a_3 & -a_2 \\
+            a_2 & a_1  & a_0  & -a_3 \\
+            a_3 & a_2  & a_1  & a_0
+        \end{pmatrix}}_{\text{durch $a$ bestimmt}}
+        \cdot
+        \begin{pmatrix} s_0 \\ s_1 \\ s_2 \\ s_3 \end{pmatrix}
+    \]
+    \begin{itemize}
+        \item $b = a \cdot s + e$ sind $n$ LWE-Gleichungen auf einmal
+        \item Gespeichert werden $n$ statt $n^2$ Zahlen
+    \end{itemize}
+    \note{
+        Jede Spalte ist die vorherige um eins verschoben. Was unten herausfällt, kommt oben mit negativem Vorzeichen wieder herein ($x^4 = -1$).\newline
+        \newline
+        Wichtig: Es ist immer noch LWE, nur mit strukturierter Matrix.
+    }
+\end{frame}
+
+\begin{frame}{LWE $\rightarrow$ Ring-LWE $\rightarrow$ Module-LWE}
+    \centering
+    \begin{tabular}{llll}
+        \toprule
+        & \textbf{LWE} & \textbf{Ring-LWE} & \textbf{Module-LWE} \\
+        \midrule
+        $\mathbf{A}$ & $\mathbb{Z}_q^{n \times m}$ & $R_q$ & $R_q^{k \times k}$ \\
+        $\mathbf{s}$ & $\mathbb{Z}_q^{m}$ & $R_q$ & $R_q^{k}$ \\
+        $\mathbf{b}, \mathbf{e}$ & $\mathbb{Z}_q^{n}$ & $R_q$ & $R_q^{k}$ \\
+        \midrule
+        Grösse & gross & sehr klein & klein \\
+        Struktur & keine & viel & mittel \\
+        \bottomrule
+    \end{tabular}
+
+    \vspace{1.5em}
+    \textbf{Kyber basiert auf Module-LWE}
+    \note{
+        Module-LWE: Matrizen und Vektoren wie bei LWE, aber jeder Eintrag ist ein Polynom.\newline
+        \newline
+        Mehr Struktur bedeutet möglicherweise mehr Angriffsfläche. Module-LWE ist der Kompromiss.\newline
+        \newline
+        Praktischer Vorteil: Sicherheit über $k$ skalieren, der Code für $R_q$ bleibt gleich.\newline
+        \newline
+        Kyber-768: $3 \times 3$ Polynome $= 2304$ Zahlen statt $768 \times 768 = 589'824$, also Faktor 256.
+    }
+\end{frame}

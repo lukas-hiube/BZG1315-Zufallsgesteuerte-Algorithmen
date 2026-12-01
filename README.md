@@ -9,6 +9,8 @@ Vorträge:
    - [Präsentation](https://lukas-hiube.github.io/BZG1315-Zufallsgesteuerte-Algorithmen/lecture_1_presentation.pdf)
    - [Handout](https://lukas-hiube.github.io/BZG1315-Zufallsgesteuerte-Algorithmen/lecture_1_handout.pdf)
 2. 01.12.26 - 60' - 90': Verfahren von Regev & Einblick in (Baby)-Kyber
+   - [Präsentation](https://lukas-hiube.github.io/BZG1315-Zufallsgesteuerte-Algorithmen/lecture_2_presentation.pdf)
+   - [Handout](https://lukas-hiube.github.io/BZG1315-Zufallsgesteuerte-Algorithmen/lecture_2_handout.pdf)
 
 ## Einführung in Gitterprobleme (Lattice Problems) & LWE (Learning with errors)
 
@@ -33,13 +35,16 @@ Quellen:
 ## Verfahren von Regev & Einblick in (Baby)-Kyber
 
 Inhalt:
-- Einleitung
 - Verfahren von Regev
-- Kyber / Baby-Kyber
-
-Handout:
-- 
+- Von LWE zu Module-LWE
+- Baby-Kyber
+- Von Baby-Kyber zu Kyber (Parameter, KEM, Sicherheitsbegriffe)
+- Zusammenfassung & Ausblick
 
 Quellen:
-- Kyber
-
+- Allgemein:
+  - Fraunhofer AISEC Cybersecurity Blog: [A (somewhat) gentle introduction to lattice-based post-quantum cryptography](https://www.cybersecurity.blog.aisec.fraunhofer.de/en/) (14.6.2023)
+  - Jan Eberhardt: Gitterbasierte Post-Quantum-Kryptographie, Masterarbeit, Leibniz Universität Hannover, 2018
+  - S. Agrawal: Post Quantum Cryptography: An Introduction, IIT Madras
+- Kyber / Baby-Kyber:
+  - RedRocket: [Kyber and Post-Quantum Crypto – How does it work?](https://redrocket.club/posts/kyber/) (13.5.2022)

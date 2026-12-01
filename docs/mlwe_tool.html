@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Module-LWE</title>
+<style>
+:root{--bg:#fafaf9;--fg:#1c1917;--mut:#78716c;--card:#ffffff;--line:#e7e5e4;--acc:#7c3aed;--pub:#2563eb;--sec:#dc2626;--sel:rgba(124,58,237,.10);
+  --t0:#2563eb;--t1:#d97706;--t2:#16a34a;--t3:#db2777;--t4:#0891b2;--t5:#7c3aed;--t6:#65a30d;--t7:#78716c}
+@media (prefers-color-scheme:dark){:root{--bg:#161412;--fg:#f5f5f4;--mut:#a8a29e;--card:#1f1c1a;--line:#3a3532;--acc:#a78bfa;--pub:#60a5fa;--sec:#f87171;--sel:rgba(167,139,250,.16);
+  --t0:#60a5fa;--t1:#fbbf24;--t2:#4ade80;--t3:#f472b6;--t4:#22d3ee;--t5:#a78bfa;--t6:#a3e635;--t7:#a8a29e}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+.page{padding:12px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1100px){.page{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}#head{grid-column:1/-1}}
+.col{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);min-width:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+h1{font-size:22px;line-height:1.25;margin:0}
+h2{font-size:17px;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 8px;font-size:13.5px}
+.pub{color:var(--pub)}.sec{color:var(--sec)}.mut{color:var(--mut)}
+.math{font-family:ui-monospace,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.formula{font:600 28px/1.2 ui-serif,Georgia,serif}
+.formula small{font-size:17px}
+.badge{border:2px solid var(--acc);color:var(--acc);border-radius:999px;padding:1px 12px;font-weight:700}
+label.f{display:flex;gap:8px;align-items:center}
+input,select,button{font:inherit;color:var(--fg)}
+input[type=number],select{padding:4px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+input[type=number]{width:76px;text-align:right}
+button{padding:5px 12px;border:1px solid var(--line);background:var(--bg);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button.on{background:var(--acc);color:#fff}
+.scroll{overflow-x:auto}
+/* polynomial view */
+.eqline{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:2px 0}
+.part{display:flex;gap:10px;align-items:center}
+.pmat{display:grid;gap:4px 6px;padding:3px 6px;border:2px solid var(--mut);border-top:0;border-bottom:0;border-radius:8px}
+.poly{display:flex;align-items:center;white-space:nowrap;padding:2px 6px;border:1px solid transparent;border-radius:6px;min-height:30px}
+.poly.click{cursor:pointer;border-color:var(--line)}
+.poly.click:hover{border-color:var(--acc)}
+.poly.on{border-color:var(--acc);background:var(--sel);box-shadow:0 0 0 1px var(--acc)}
+.term{border-radius:3px;padding:0 1px;border-bottom:3px solid color-mix(in srgb,var(--c) 70%,transparent)}
+.term.hl{background:color-mix(in srgb,var(--c) 45%,transparent)}
+.op{font:600 20px ui-serif,Georgia,serif}
+/* the same equation as plain LWE */
+.lwe{display:flex;gap:8px;align-items:center;width:max-content;margin:0 auto;padding:4px 0}
+.blocks{display:grid;gap:6px;padding:3px 5px;border:2px solid var(--mut);border-top:0;border-bottom:0;border-radius:8px}
+.block{display:grid;gap:1px;grid-auto-rows:var(--cell);outline:1px solid var(--line);outline-offset:2px}
+.block.on{outline:2px solid var(--acc)}
+.cell{display:flex;align-items:center;justify-content:center;overflow:hidden;font:var(--font)/1 ui-monospace,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace;border-radius:2px;cursor:pointer;border:2px solid transparent}
+.cell.a{background:color-mix(in srgb,var(--c) 26%,var(--card))}
+/* wrapped around once: x^n = -1 */
+.cell.neg{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 38%,var(--card)) 0 3px,color-mix(in srgb,var(--c) 10%,var(--card)) 3px 6px)}
+.cell.hl{border-color:var(--fg)}
+.cell.vec{font-size:var(--vfont);background:var(--bg);outline:1px solid var(--line);outline-offset:-1px}
+.cell.row-on{border-top-color:var(--acc);border-bottom-color:var(--acc)}
+.cell.vec.col-on{border-color:var(--acc)}
+.cell.edit:hover{border-color:var(--sec)}
+.vname{text-align:center;font-weight:700}
+.vcol{display:flex;flex-direction:column;align-items:center}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;margin-top:8px;align-items:center}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px;background:color-mix(in srgb,var(--c) 40%,var(--card))}
+.sw.neg{--c:var(--mut);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 70%,var(--card)) 0 3px,var(--card) 3px 6px)}
+.box{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:10px}
+.box p{margin:3px 0}
+/* multiplication table */
+table{border-collapse:collapse}
+table.mul{width:100%;font-size:14px}
+table.mul th,table.mul td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.mul th:first-child,table.mul td:first-child{text-align:left}
+table.mul th{color:var(--mut);font-weight:600}
+table.mul td.v{background:color-mix(in srgb,var(--c) 18%,transparent);cursor:default}
+table.mul td.wrapped{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,transparent) 0 3px,transparent 3px 6px)}
+table.mul td.v.hl{outline:2px solid var(--fg);outline-offset:-2px}
+table.mul tr.sum td{border-top:2px solid var(--mut);font-weight:600}
+table.size{width:100%}
+table.size th,table.size td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right}
+table.size th:first-child,table.size td:first-child{text-align:left}
+table.size th{color:var(--mut);font-weight:600}
+table.size tr.on{background:var(--sel);font-weight:600}
+</style>
+</head>
+<body>
+<div class="page">
+
+<section id="head">
+  <div class="row">
+    <h1>Module-LWE</h1>
+    <div class="formula"><span class="pub">A</span> · <span class="sec">s</span> + <span class="sec">e</span> = <span class="pub">b</span> <small>in R<sub class="qEcho"></sub> = ℤ<sub class="qEcho"></sub>[x] / (x<sup id="nEcho"></sup> + 1)</small></div>
+    <span class="badge" id="variant"></span>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label class="f">q <input type="number" id="q" min="5" max="3329" step="1"></label>
+    <label class="f"><span>n <span class="mut">(Koeffizienten)</span></span> <select id="n"></select></label>
+    <label class="f"><span>k <span class="mut">(Polynome pro Vektor)</span></span> <select id="k"></select></label>
+    <label class="f"><span>kleine Werte bis ±</span><select id="eta"><option>1</option><option>2</option><option>3</option></select></label>
+    <label class="f">Beispiel <select id="preset"></select></label>
+    <button id="rnd">Zufällige Instanz</button>
+    <span class="seg" id="view" role="group" aria-label="Sicht"><button data-view="alice">Alice (kennt alles)</button><button data-view="eve">Angreifer (nur A, b)</button></span>
+  </div>
+</section>
+
+<div class="col">
+  <section>
+    <h2>Mit Polynomen</h2>
+    <p class="sub">Ein Polynom von <span class="pub">A</span> anklicken, um die Multiplikation zu sehen.</p>
+    <div class="scroll" id="polys"></div>
+  </section>
+  <section>
+    <h2 id="mulTitle">Multiplikation</h2>
+    <p class="sub" id="mulSub"></p>
+    <div class="scroll" id="mul"></div>
+    <div class="box math scroll" id="rowSum"></div>
+  </section>
+</div>
+
+<div class="col">
+  <section id="lweBox">
+    <h2>Dasselbe als LWE ausgeschrieben</h2>
+    <p class="sub" id="lweSub"></p>
+    <div class="scroll" id="lwe"></div>
+    <div class="legend" id="legend"></div>
+    <div class="box math" id="equation"></div>
+  </section>
+  <section>
+    <h2>Wie viele Zahlen braucht A?</h2>
+    <div class="scroll" id="size"></div>
+    <p class="sub" style="margin:8px 0 0">Zum Vergleich Kyber768 (k = 3, n = 256): 2304 statt 589 824 Zahlen.</p>
+  </section>
+</div>
+
+</div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const QMIN=5,QMAX=3329,NS=[1,2,4,8],KMAX=8,DIMMAX=32; // DIMMAX = largest k·n that is still readable
+
+// polynomials are coefficient arrays, lowest degree first
+const PRESETS=[
+  {name:'Folien (Baby-Kyber)',q:17,n:4,k:2,eta:1,
+   A:[[[11,16,16,6],[3,6,4,9]],[[1,10,3,5],[15,9,1,6]]],
+   s:[[0,1,-1,-1],[0,-1,0,-1]],
+   e:[[0,0,1,0],[0,-1,1,0]]},
+  {name:'Ring-LWE (k = 1)',q:17,n:8,k:1,eta:1},
+  {name:'LWE (n = 1)',q:17,n:1,k:8,eta:1},
+  {name:'Grösser (k = 3, n = 8)',q:97,n:8,k:3,eta:2}
+];
+
+const st={q:17,n:4,k:2,eta:1,A:[],s:[],e:[],eve:false,sel:[0,0],row:0,hl:null};
+
+/* ---------- arithmetic ---------- */
+const mod=(x,q)=>((x%q)+q)%q;
+const range=m=>Array.from({length:m},(_,i)=>i);
+const rndInt=m=>Math.floor(Math.random()*m);
+const small=()=>rndInt(2*st.eta+1)-st.eta;
+// entry in row d, column t of the n×n matrix that belongs to the polynomial a
+const entry=(a,d,t)=>d>=t?{t:d-t,sign:1,val:a[d-t]}:{t:st.n+d-t,sign:-1,val:-a[st.n+d-t]};
+// a·s in Z_q[x]/(x^n+1), not yet reduced mod q
+const polyMul=(a,s)=>range(st.n).map(d=>range(st.n).reduce((sum,t)=>sum+entry(a,d,t).val*s[t],0));
+const bVec=()=>range(st.k).map(i=>{
+  const prods=range(st.k).map(j=>polyMul(st.A[i][j],st.s[j]));
+  return range(st.n).map(d=>mod(prods.reduce((sum,p)=>sum+p[d],st.e[i][d]),st.q));
+});
+
+/* ---------- html helpers ---------- */
+const sub=x=>String(x).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+const sup=x=>String(x).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+const num=x=>x<0?'−'+(-x):String(x);
+const par=x=>x<0?'('+num(x)+')':String(x);
+const pub=x=>'<span class="pub">'+x+'</span>';
+const sec=x=>'<span class="sec">'+x+'</span>';
+const power=t=>t===0?'':t===1?'x':'x'+sup(t);
+const color=t=>'--c:var(--t'+(t%8)+')';
+// names with indices; with k = 1 or n = 1 the superfluous index is left out
+const polyName=(letter,...idx)=>letter+(st.k>1?'<sub>'+idx.map(i=>i+1).join('')+'</sub>':'');
+const coefName=(letter,i,t)=>{const p=[...(st.k>1?[i+1]:[]),...(st.n>1?[t]:[])];return letter+(p.length?'<sub>'+p.join(',')+'</sub>':'');};
+// for tooltips, which cannot contain tags
+const plain=html=>html.replace(/<sub>(.*?)<\/sub>/g,(m,x)=>sub(x));
+const dim=()=>st.k*st.n;
+
+// a polynomial in the usual notation, highest degree first
+function polyStr(c,term){
+  let out='';
+  for(let t=c.length-1;t>=0;t--){
+    if(!c[t]) continue;
+    const neg=c[t]<0,abs=Math.abs(c[t]),text=(abs===1&&t?'':abs)+power(t);
+    out+=out?(neg?' − ':' + '):(neg?'−':'');
+    out+=term?term(text,t):text;
+  }
+  return out||'0';
+}
+
+/* ---------- polynomial view ---------- */
+function renderPolys(b){
+  const k=st.k;
+  // operator and operand stay together when the equation wraps
+  const part=(op,vec,cls,hidden,letter)=>'<div class="part"><span class="op">'+op+'</span><div class="pmat math">'+vec.map((p,i)=>
+    '<div class="poly '+cls+'"><span>'+(hidden?polyName(letter,i)+' = ?':polyStr(p))+'</span></div>').join('')+'</div></div>';
+  let a='<div class="pmat math" style="grid-template-columns:repeat('+k+',auto)">';
+  for(let i=0;i<k;i++) for(let j=0;j<k;j++){
+    const on=st.sel[0]===i&&st.sel[1]===j;
+    a+='<div class="poly click pub'+(on?' on':'')+'" tabindex="0" role="button" aria-pressed="'+on+'" data-i="'+i+'" data-j="'+j+'"><span>'+
+      polyStr(st.A[i][j],(text,t)=>'<span class="term" data-key="'+i+'-'+j+'-'+t+'" style="'+color(t)+'">'+text+'</span>')+'</span></div>';
+  }
+  a+='</div>';
+  $('#polys').innerHTML='<div class="eqline">'+a+part('·',st.s,'sec',st.eve,'s')+part('+',st.e,'sec',st.eve,'e')+part('=',b,'pub',false,'b')+'</div>';
+}
+
+/* ---------- multiplication of one pair ---------- */
+function renderMul(b){
+  const [i,j]=st.sel,a=st.A[i][j],s=st.s[j],n=st.n,q=st.q;
+  const sName=t=>coefName('s',j,t);
+  $('#mulTitle').innerHTML='Multiplikation '+polyName('A',i,j)+' · '+polyName('s',j);
+  $('#mulSub').innerHTML=n===1?'Bei n = 1 ist ein Polynom nur eine Zahl: gewöhnliche Multiplikation modulo q.':
+    'Jede Zeile ist eine <b>Spalte</b> des markierten LWE-Blocks, mal ein Koeffizient von s. Was über x'+sup(n-1)+' hinausgeht, kommt vorne mit <b>negativem Vorzeichen</b> wieder herein (x'+sup(n)+' = −1).';
+  let o='<table class="mul math"><tr><th></th>'+range(n).map(d=>'<th>'+(d?power(d):'1')+'</th>').join('')+'</tr>';
+  for(let t=0;t<n;t++){
+    o+='<tr><td>'+(st.eve?sec(sName(t)):sec(par(s[t])))+(t?' · '+power(t):'')+' · '+pub('a')+'</td>';
+    for(let d=0;d<n;d++){
+      const m=entry(a,d,t);
+      const text=st.eve?num(m.val)+'·'+sec(sName(t)):num(m.val*s[t]);
+      o+='<td class="v'+(m.sign<0?' wrapped':'')+'" style="'+color(m.t)+'" data-cell="'+(i*n+d)+'-'+(j*n+t)+'">'+text+'</td>';
+    }
+    o+='</tr>';
+  }
+  if(!st.eve){
+    const p=polyMul(a,s);
+    o+='<tr class="sum"><td>Summe</td>'+p.map(x=>'<td>'+num(x)+'</td>').join('')+'</tr>';
+    o+='<tr><td>mod '+q+'</td>'+p.map(x=>'<td><b>'+mod(x,q)+'</b></td>').join('')+'</tr>';
+  }
+  $('#mul').innerHTML=o+'</table>';
+
+  // the whole row of the module: b_i = Σ A_ij · s_j + e_i
+  let r='<p>'+pub(polyName('b',i))+' = '+range(st.k).map(c=>pub(polyName('A',i,c))+'·'+sec(polyName('s',c))).join(' + ')+' + '+sec(polyName('e',i))+'</p>';
+  if(!st.eve){
+    range(st.k).forEach(c=>r+='<p>'+(c?'+ ':'&nbsp;&nbsp;')+polyName('A',i,c)+'·'+polyName('s',c)+' = '+polyStr(polyMul(st.A[i][c],st.s[c]).map(x=>mod(x,q)))+'</p>');
+    r+='<p>+ '+sec(polyName('e',i)+' = '+polyStr(st.e[i]))+'</p>';
+  }
+  r+='<p><b>= '+pub(polyStr(b[i]))+'</b> <span class="mut">(mod '+q+')</span></p>';
+  $('#rowSum').innerHTML=r;
+}
+
+/* ---------- LWE view ---------- */
+function cellSize(){
+  const N=dim(),vecs=3,width=$('#lwe').clientWidth||600;
+  const overhead=110+st.k*6+N; // brackets, operators, gaps
+  const byWidth=(width-overhead)/(N+vecs*1.25);
+  const byHeight=(Math.max(window.innerHeight,600)*0.6)/N;
+  return Math.max(11,Math.min(40,Math.floor(Math.min(byWidth,byHeight))));
+}
+function renderLwe(b){
+  const n=st.n,k=st.k,q=st.q,c=cellSize();
+  const digits=String(q-1).length+1;
+  const font=Math.min(14,Math.floor(c/(digits*0.62)));
+  const showNum=font>=8;
+  const vw=Math.max(c,26);
+  const box=$('#lwe');
+  box.style.setProperty('--cell',c+'px');
+  box.style.setProperty('--font',(showNum?font:0)+'px');
+  let a='<div class="blocks" style="grid-template-columns:repeat('+k+',auto)">';
+  for(let i=0;i<k;i++) for(let j=0;j<k;j++){
+    a+='<div class="block'+(st.sel[0]===i&&st.sel[1]===j?' on':'')+'" style="grid-template-columns:repeat('+n+','+c+'px)">';
+    for(let d=0;d<n;d++) for(let t=0;t<n;t++){
+      const m=entry(st.A[i][j],d,t),row=i*n+d,colIdx=j*n+t;
+      a+='<div class="cell a'+(m.sign<0?' neg':'')+(row===st.row?' row-on':'')+'" style="'+color(m.t)+'" data-key="'+i+'-'+j+'-'+m.t+'" data-cell="'+row+'-'+colIdx+'" data-i="'+i+'" data-j="'+j+'" data-row="'+row+'" title="'+
+        'Koeffizient a'+sub(m.t)+' von '+plain(polyName('A',i,j))+(m.sign<0?', negiert':'')+': '+num(m.val)+'">'+(showNum?num(m.val):'')+'</div>';
+    }
+    a+='</div>';
+  }
+  a+='</div>';
+  const vector=(name,vec,cls,hidden,editable)=>{
+    let o='<div class="blocks">';
+    for(let i=0;i<k;i++){
+      o+='<div class="block" style="grid-template-columns:'+vw+'px">';
+      for(let d=0;d<n;d++){
+        const row=i*n+d;
+        // s is indexed like the columns of A, e and b like its rows
+        const mark=name==='s'?'':(row===st.row?' row-on':'');
+        o+='<div class="cell vec '+cls+mark+(editable&&!hidden?' edit':'')+'" data-vec="'+name+'" data-i="'+i+'" data-d="'+d+'" data-row="'+row+'" title="'+plain(coefName(name,i,d))+(hidden?' ist geheim':' = '+num(vec[i][d])+(editable?' (klicken zum Ändern)':''))+'">'+
+          (hidden?'?':num(vec[i][d]))+'</div>';
+      }
+      o+='</div>';
+    }
+    return '<div class="vcol"><div class="vname '+cls+'">'+name+'</div>'+o+'</div></div>';
+  };
+  box.style.setProperty('--vfont',Math.min(14,Math.floor(vw/(digits*0.62)))+'px');
+  box.innerHTML='<div class="lwe"><div class="vcol"><div class="vname pub">A</div>'+a+'</div><span class="op">·</span>'+
+    vector('s',st.s,'sec',st.eve,true)+'<span class="op">+</span>'+vector('e',st.e,'sec',st.eve,true)+'<span class="op">=</span>'+vector('b',b,'pub',false,false)+'</div>';
+  const N=dim();
+  $('#lweSub').innerHTML='Eine <b>'+N+' × '+N+'</b>-Matrix über ℤ<sub>'+q+'</sub>: '+
+    (n===1?'ohne Struktur, jede Zahl ist unabhängig.':'jeder der '+k*k+' Blöcke wird durch nur '+n+' Zahlen bestimmt.')+
+    (st.eve?'':' Werte in <span class="sec">s</span> und <span class="sec">e</span> lassen sich anklicken.')+
+    (showNum?'':' Zahlen erscheinen beim Überfahren.');
+  $('#legend').innerHTML=n===1?'':'<span class="mut">Farbe = Koeffizient:</span>'+range(n).map(t=>'<span><span class="sw" style="'+color(t)+'"></span>a'+sub(t)+'</span>').join('')+
+    '<span><span class="sw neg"></span>negiert (x'+sup(n)+' = −1)</span>';
+}
+
+/* one row of the LWE system */
+function renderEquation(b){
+  const n=st.n,r=st.row,i=Math.floor(r/n),d=r%n,q=st.q;
+  const terms=[];
+  for(let j=0;j<st.k;j++) for(let t=0;t<n;t++){
+    const v=entry(st.A[i][j],d,t).val;
+    if(v) terms.push({v,name:coefName('s',j,t),s:st.s[j][t]});
+  }
+  const symbolic=terms.map((x,idx)=>(idx?(x.v<0?' − ':' + '):(x.v<0?'−':''))+pub(Math.abs(x.v))+'·'+sec(x.name)).join('')||'0';
+  let o='<p class="mut">Zeile '+(r+1)+' von '+dim()+' (andere Zeile anklicken):</p>';
+  o+='<p>'+symbolic+' + '+sec(coefName('e',i,d))+' ≡ <b>'+pub(b[i][d])+'</b> (mod '+q+')</p>';
+  if(!st.eve){
+    const total=terms.reduce((sum,x)=>sum+x.v*x.s,0)+st.e[i][d];
+    o+='<p>'+(terms.map(x=>par(x.v)+'·'+sec(par(x.s))).join(' + ')||'0')+' + '+sec(par(st.e[i][d]))+' = '+num(total)+' ≡ <b>'+mod(total,q)+'</b></p>';
+  } else o+='<p>Gesucht ist <span class="sec">s</span>. Ohne den Fehler <span class="sec">e</span> würde der Gauss-Algorithmus genügen.</p>';
+  $('#equation').innerHTML=o;
+}
+
+function renderSize(){
+  const n=st.n,k=st.k,N=dim(),f=x=>x.toLocaleString('de-CH');
+  const rows=[
+    {name:'LWE',shape:N+' × '+N+' Zahlen',count:N*N,on:n===1},
+    {name:'Module-LWE',shape:k+' × '+k+' Polynome mit n = '+n,count:k*k*n,on:n>1&&k>1},
+    {name:'Ring-LWE',shape:'1 Polynom mit n = '+N+(N&(N-1)?' (üblich sind Zweierpotenzen)':''),count:N,on:n>1&&k===1}
+  ];
+  // n = 1 and k = 1 at once is a single number: all three coincide
+  $('#size').innerHTML='<table class="size"><tr><th>bei gleicher Dimension '+N+'</th><th>Aufbau von A</th><th>Zahlen</th></tr>'+
+    rows.map(r=>'<tr class="'+(r.on?'on':'')+'"><td>'+r.name+'</td><td>'+r.shape+'</td><td>'+f(r.count)+'</td></tr>').join('')+'</table>';
+}
+
+/* ---------- highlighting ---------- */
+function highlight(){
+  $$('.hl').forEach(el=>el.classList.remove('hl'));
+  $$('.col-on').forEach(el=>el.classList.remove('col-on'));
+  if(!st.hl) return;
+  if(st.hl.key) $$('[data-key="'+st.hl.key+'"]').forEach(el=>el.classList.add('hl'));
+  if(st.hl.cell){
+    $$('[data-cell="'+st.hl.cell+'"]').forEach(el=>el.classList.add('hl'));
+    const c=Number(st.hl.cell.split('-')[1]),i=Math.floor(c/st.n),d=c%st.n;
+    const s=$('.cell[data-vec="s"][data-i="'+i+'"][data-d="'+d+'"]'); if(s) s.classList.add('col-on');
+  }
+}
+
+function render(){
+  const b=bVec(),k=st.k,n=st.n;
+  $$('.qEcho').forEach(el=>el.textContent=st.q);
+  $('#nEcho').textContent=n;
+  $('#variant').textContent=n===1&&k===1?'eine Zahl':n===1?'LWE':k===1?'Ring-LWE':'Module-LWE';
+  $('#q').value=st.q;
+  $('#n').innerHTML=NS.map(x=>'<option'+(x===n?' selected':'')+(x*k>DIMMAX?' disabled':'')+'>'+x+'</option>').join('');
+  $('#k').innerHTML=range(KMAX).map(x=>x+1).map(x=>'<option'+(x===k?' selected':'')+(x*n>DIMMAX?' disabled':'')+'>'+x+'</option>').join('');
+  $('#eta').value=st.eta;
+  $$('#view button').forEach(x=>{const on=(x.dataset.view==='eve')===st.eve;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});
+  renderPolys(b); renderMul(b); renderLwe(b); renderEquation(b); renderSize(); highlight();
+}
+
+/* ---------- state changes ---------- */
+function randomInstance(){
+  st.A=range(st.k).map(()=>range(st.k).map(()=>range(st.n).map(()=>rndInt(st.q))));
+  st.s=range(st.k).map(()=>range(st.n).map(small));
+  st.e=range(st.k).map(()=>range(st.n).map(small));
+  st.sel=[0,0]; st.row=0; st.hl=null;
+}
+function load(p){
+  Object.assign(st,{q:p.q,n:p.n,k:p.k,eta:p.eta});
+  if(p.A){
+    Object.assign(st,JSON.parse(JSON.stringify({A:p.A,s:p.s,e:p.e})));
+    st.sel=[0,0]; st.row=0; st.hl=null;
+  } else randomInstance();
+}
+// after a change of the parameters the instance no longer is the chosen example
+function changed(){ $('#preset').value=''; randomInstance(); render(); }
+
+$('#preset').innerHTML=PRESETS.map((p,i)=>'<option value="'+i+'">'+p.name+'</option>').join('')+'<option value="" hidden>eigene Werte</option>';
+$('#preset').addEventListener('change',e=>{load(PRESETS[e.target.value]);render();});
+$('#q').addEventListener('change',e=>{
+  const v=Math.round(Number(e.target.value));
+  st.q=v?Math.min(QMAX,Math.max(QMIN,v)):st.q; changed();
+});
+['n','k','eta'].forEach(id=>$('#'+id).addEventListener('change',e=>{st[id]=Number(e.target.value);changed();}));
+$('#rnd').addEventListener('click',changed);
+$('#view').addEventListener('click',e=>{const x=e.target.closest('button');if(x){st.eve=x.dataset.view==='eve';render();}});
+
+function choose(el){ st.sel=[Number(el.dataset.i),Number(el.dataset.j)]; }
+$('#polys').addEventListener('click',e=>{
+  const p=e.target.closest('.poly.click'); if(!p) return;
+  choose(p); st.row=st.sel[0]*st.n; render();
+});
+$('#polys').addEventListener('keydown',e=>{
+  const p=e.target.closest('.poly.click'); if(!p||(e.key!=='Enter'&&e.key!==' ')) return;
+  e.preventDefault(); choose(p); st.row=st.sel[0]*st.n; render();
+  $('.poly[data-i="'+st.sel[0]+'"][data-j="'+st.sel[1]+'"]').focus();
+});
+$('#lwe').addEventListener('click',e=>{
+  const c=e.target.closest('.cell'); if(!c) return;
+  if(c.classList.contains('a')){ choose(c); st.row=Number(c.dataset.row); }
+  else if(c.classList.contains('edit')){
+    // cycle through the small values
+    const v=st[c.dataset.vec][c.dataset.i],d=c.dataset.d;
+    v[d]=v[d]>=st.eta?-st.eta:v[d]+1;
+    $('#preset').value='';
+  } else if(c.dataset.vec!=='s') st.row=Number(c.dataset.row);
+  render();
+});
+document.addEventListener('mouseover',e=>{
+  const el=e.target.closest('[data-key],[data-cell]');
+  const next=el?{key:el.dataset.key,cell:el.dataset.cell}:null;
+  if(JSON.stringify(next)!==JSON.stringify(st.hl)){st.hl=next;highlight();}
+});
+window.addEventListener('resize',()=>{const b=bVec();renderLwe(b);highlight();});
+
+load(PRESETS[0]); render();
+})();
+</script>
+</body>
+</html>

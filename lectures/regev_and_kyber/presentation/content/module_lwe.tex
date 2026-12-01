@@ -21,7 +21,7 @@
     }
 \end{frame}
 
-\begin{frame}{Rechnen mit Polynomen: der Ring $R_q$}
+\begin{frame}{Der Ring $R_q$}
     \[
         R_q = \mathbb{Z}_q[x] / (x^n + 1)
     \]
@@ -46,26 +46,120 @@
     }
 \end{frame}
 
-\begin{frame}{Ein Polynom ersetzt viele Gleichungen}
-    $a \cdot s$ in $R_q$ entspricht einem Matrix-Vektor-Produkt:
+\begin{frame}{Ring-LWE}
+    $a \cdot s + e = b$ in $R_q$ entspricht $\mathbf{A}\mathbf{s} + \mathbf{e} = \mathbf{b}$:
     \[
         \underbrace{\begin{pmatrix}
             a_0 & -a_3 & -a_2 & -a_1 \\
             a_1 & a_0  & -a_3 & -a_2 \\
             a_2 & a_1  & a_0  & -a_3 \\
             a_3 & a_2  & a_1  & a_0
-        \end{pmatrix}}_{\text{durch $a$ bestimmt}}
+        \end{pmatrix}}_{\mathbf{A}\text{, durch $a$ bestimmt}}
         \cdot
-        \begin{pmatrix} s_0 \\ s_1 \\ s_2 \\ s_3 \end{pmatrix}
+        \underbrace{\begin{pmatrix} s_0 \\ s_1 \\ s_2 \\ s_3 \end{pmatrix}}_{\mathbf{s}}
+        +
+        \underbrace{\begin{pmatrix} e_0 \\ e_1 \\ e_2 \\ e_3 \end{pmatrix}}_{\mathbf{e}}
+        =
+        \underbrace{\begin{pmatrix} b_0 \\ b_1 \\ b_2 \\ b_3 \end{pmatrix}}_{\mathbf{b}}
     \]
     \begin{itemize}
-        \item $b = a \cdot s + e$ sind $n$ LWE-Gleichungen auf einmal
-        \item Gespeichert werden $n$ statt $n^2$ Zahlen
+        \item $a \cdot s + e = b$ sind $n$ LWE-Gleichungen auf einmal
+        \item Für $\mathbf{A}$ werden nur $n$ statt $n^2$ Zahlen gespeichert
     \end{itemize}
     \note{
         Jede Spalte ist die vorherige um eins verschoben. Was unten herausfällt, kommt oben mit negativem Vorzeichen wieder herein ($x^4 = -1$).\newline
         \newline
         Wichtig: Es ist immer noch LWE, nur mit strukturierter Matrix.
+    }
+\end{frame}
+
+\begin{frame}{Module-LWE}
+    $\mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e}$ \; mit \;
+    $\mathbf{A} \in R_q^{k \times k}$ und $\mathbf{s}, \mathbf{e}, \mathbf{b} \in R_q^{k}$
+    \begin{exampleblock}{Für $k = 2$}
+        \vspace{-0.8em}
+        \begin{align*}
+            b_1 &= A_{11} s_1 + A_{12} s_2 + e_1 \\
+            b_2 &= A_{21} s_1 + A_{22} s_2 + e_2
+        \end{align*}
+    \end{exampleblock}
+    \begin{itemize}
+        \item Jedes $A_{ij}$ ist ein Polynom, also ein $n \times n$ Block wie bei Ring-LWE
+        \item Für $\mathbf{A}$ werden nur $k^2 n$ statt $(kn)^2$ Zahlen gespeichert
+        \item Sicherheit über $k$ einstellbar, das Rechnen in $R_q$ bleibt gleich
+    \end{itemize}
+    \note{
+        Für $\mathbf{A}$ mit $k = 2$ und $n = 4$: $16$ statt $64$ Zahlen, wie später bei Baby-Kyber.\newline
+        \newline
+        $k = 1$ ergibt Ring-LWE, $n = 1$ gewöhnliches LWE.
+    }
+\end{frame}
+
+\begin{frame}{Module-LWE: ausgeschrieben}
+    Für $k = 2$ und $n = 4$ wieder in der Form $\mathbf{A}\mathbf{s} + \mathbf{e} = \mathbf{b}$:
+    \[
+        \scriptsize
+        \setlength{\arraycolsep}{2.5pt}
+        \renewcommand{\arraystretch}{1.35}
+        \underbrace{\left(\begin{array}{cccc|cccc}
+            a^{11}_{0} & -a^{11}_{3} & -a^{11}_{2} & -a^{11}_{1} & a^{12}_{0} & -a^{12}_{3} & -a^{12}_{2} & -a^{12}_{1} \\
+            a^{11}_{1} & a^{11}_{0} & -a^{11}_{3} & -a^{11}_{2} & a^{12}_{1} & a^{12}_{0} & -a^{12}_{3} & -a^{12}_{2} \\
+            a^{11}_{2} & a^{11}_{1} & a^{11}_{0} & -a^{11}_{3} & a^{12}_{2} & a^{12}_{1} & a^{12}_{0} & -a^{12}_{3} \\
+            a^{11}_{3} & a^{11}_{2} & a^{11}_{1} & a^{11}_{0} & a^{12}_{3} & a^{12}_{2} & a^{12}_{1} & a^{12}_{0} \\
+            \hline
+            a^{21}_{0} & -a^{21}_{3} & -a^{21}_{2} & -a^{21}_{1} & a^{22}_{0} & -a^{22}_{3} & -a^{22}_{2} & -a^{22}_{1} \\
+            a^{21}_{1} & a^{21}_{0} & -a^{21}_{3} & -a^{21}_{2} & a^{22}_{1} & a^{22}_{0} & -a^{22}_{3} & -a^{22}_{2} \\
+            a^{21}_{2} & a^{21}_{1} & a^{21}_{0} & -a^{21}_{3} & a^{22}_{2} & a^{22}_{1} & a^{22}_{0} & -a^{22}_{3} \\
+            a^{21}_{3} & a^{21}_{2} & a^{21}_{1} & a^{21}_{0} & a^{22}_{3} & a^{22}_{2} & a^{22}_{1} & a^{22}_{0} \\
+        \end{array}\right)}_{\mathbf{A}}
+        \cdot
+        \underbrace{\left(\begin{array}{c}
+            s_{1,0} \\
+            s_{1,1} \\
+            s_{1,2} \\
+            s_{1,3} \\
+            \hline
+            s_{2,0} \\
+            s_{2,1} \\
+            s_{2,2} \\
+            s_{2,3} \\
+        \end{array}\right)}_{\mathbf{s}}
+        +
+        \underbrace{\left(\begin{array}{c}
+            e_{1,0} \\
+            e_{1,1} \\
+            e_{1,2} \\
+            e_{1,3} \\
+            \hline
+            e_{2,0} \\
+            e_{2,1} \\
+            e_{2,2} \\
+            e_{2,3} \\
+        \end{array}\right)}_{\mathbf{e}}
+        =
+        \underbrace{\left(\begin{array}{c}
+            b_{1,0} \\
+            b_{1,1} \\
+            b_{1,2} \\
+            b_{1,3} \\
+            \hline
+            b_{2,0} \\
+            b_{2,1} \\
+            b_{2,2} \\
+            b_{2,3} \\
+        \end{array}\right)}_{\mathbf{b}}
+    \]
+    \begin{itemize}
+        \item $4$ Blöcke, jeder durch ein Polynom $A_{ij}$ bestimmt
+    \end{itemize}
+    \note{
+        Jeder Block ist aufgebaut wie die Matrix bei Ring-LWE.\newline
+        \newline
+        $a^{12}_{3}$ ist der Koeffizient von $x^3$ im Polynom $A_{12}$.\newline
+        \newline
+        Das sind $8$ LWE-Gleichungen, die Matrix $\mathbf{A}$ hat also $8 \cdot 8 = 64$ Einträge.\newline
+        \newline
+        Speichern muss man davon nur $16$ Zahlen: $4$ Polynome $A_{ij}$ mit je $4$ Koeffizienten.
     }
 \end{frame}
 
@@ -88,6 +182,8 @@
     \textbf{Kyber basiert auf Module-LWE}
     \note{
         Module-LWE: Matrizen und Vektoren wie bei LWE, aber jeder Eintrag ist ein Polynom.\newline
+        \newline
+        Achtung: Bei LWE ist $n$ die Anzahl Gleichungen, in $R_q$ die Anzahl Koeffizienten. Ausgeschrieben hat Module-LWE $k \cdot n$ Unbekannte und $k \cdot n$ Gleichungen.\newline
         \newline
         Mehr Struktur bedeutet möglicherweise mehr Angriffsfläche. Module-LWE ist der Kompromiss.\newline
         \newline

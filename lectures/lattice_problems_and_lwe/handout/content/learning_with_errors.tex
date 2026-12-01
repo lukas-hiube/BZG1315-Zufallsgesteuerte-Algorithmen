@@ -67,7 +67,7 @@ Könnte er trotzdem das Bit erkennen, hätte er dLWE gelöst (Sicherheitsbeweis 
 Alle ganzzahligen Linearkombinationen der Spalten von $\mathbf{A}$ (modulo $q$) bilden ein Gitter. $\mathbf{A} \cdot \mathbf{s}$ ist ein Punkt dieses Gitters, und $\mathbf{b} = \mathbf{A} \cdot \mathbf{s} + \mathbf{e}$ liegt um den kleinen Fehler $\mathbf{e}$ daneben. Der Gitterpunkt, der $\mathbf{b}$ am nächsten liegt, ist deshalb fast immer $\mathbf{A} \cdot \mathbf{s}$, und daraus lässt sich $\mathbf{s}$ berechnen. Eine konkrete LWE-Instanz lässt sich also lösen, indem man das Closest Vector Problem löst.
 
 \subsection{LWE als SVP}
-Sei $\parallel$ die Konkatenation und $\mathbf{I}_n$ die $n \times n$-Einheitsmatrize. Wir betrachten das Gitter
+Sei $\parallel$ die Konkatenation und $\mathbf{I}_n$ die $n \times n$-Einheitsmatrix. Wir betrachten das Gitter
 \[
     \mathcal{L} = \{\mathbf{x} \in \mathbb{Z}^{m+n+1} \mid (\mathbf{A} \parallel \mathbf{I}_n \parallel (-\mathbf{b})) \cdot \mathbf{x} = \mathbf{0} \bmod q\}.
 \]

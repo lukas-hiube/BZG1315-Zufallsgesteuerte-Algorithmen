@@ -1,6 +1,6 @@
 \chapter{Das Verfahren von Regev}\label{ch:regev}
 
-Im ersten Vortrag haben wir das Problem \textit{Learning with Errors} (LWE) kennengelernt: Aus einer zufälligen Matrize $\mathbf{A}$ und $\mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e} \bmod q$ soll das geheime $\mathbf{s}$ berechnet werden. Wegen des kleinen Fehlers $\mathbf{e}$ gilt das als schwer, auch für Quantencomputer. Dieses Dokument zeigt, wie daraus eine Verschlüsselung wird: zuerst mit dem Verfahren von Regev, danach mit Kyber.
+Im ersten Vortrag haben wir das Problem \textit{Learning with Errors} (LWE) kennengelernt: Aus einer zufälligen Matrix $\mathbf{A}$ und $\mathbf{b} = \mathbf{A}\mathbf{s} + \mathbf{e} \bmod q$ soll das geheime $\mathbf{s}$ berechnet werden. Wegen des kleinen Fehlers $\mathbf{e}$ gilt das als schwer, auch für Quantencomputer. Dieses Dokument zeigt, wie daraus eine Verschlüsselung wird: zuerst mit dem Verfahren von Regev, danach mit Kyber.
 
 \section{Der Algorithmus}
 Oded Regev stellte 2005 mit dem LWE-Problem auch das erste darauf basierende Public-Key-Verfahren vor. Es verschlüsselt ein einzelnes Bit $\mu$, längere Nachrichten werden Bit für Bit verschlüsselt. Wie im ersten Vortrag ist $m$ die Anzahl Unbekannte und $n$ die Anzahl Gleichungen.
